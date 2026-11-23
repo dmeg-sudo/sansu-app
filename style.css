@@ -74,3 +74,23 @@ svg.geo{display:block;width:100%;max-height:52vh;touch-action:manipulation;-webk
 .geo .so{font-size:13px;fill:#246;text-anchor:middle;dominant-baseline:middle}.geo .si{font-size:11px;fill:#a50;text-anchor:middle;dominant-baseline:middle}
 .geo .ray{stroke:#222;stroke-width:3}
 .btn.off{opacity:.45}
+/* 恐竜たまご */
+.ebar{display:flex;align-items:center;background:#fff;border:3px solid #f0a020;border-radius:18px;padding:10px 14px;margin:8px 0 16px}
+.eggf{width:72px;height:72px;object-fit:contain;margin-right:12px;flex:none}
+.ebar-r{flex:1}.ebar-l{font-size:26px;font-weight:bold;margin-bottom:6px}
+.ebar-t{height:18px;background:#f3e2b8;border-radius:10px;overflow:hidden}
+.ebar-f{height:100%;background:#f0a020;border-radius:10px;width:0}
+.echip{font-size:22px;margin-left:10px}
+.epop{text-align:center;margin:8px 0;-webkit-animation:eggpop .7s ease;animation:eggpop .7s ease}
+.epop img{width:96px;height:96px;vertical-align:middle}
+.epop span{font-size:36px;font-weight:bold;color:#e07000;margin-left:8px}
+@-webkit-keyframes eggpop{0%{-webkit-transform:scale(.3) translateY(30px);opacity:0}60%{-webkit-transform:scale(1.2) translateY(-8px);opacity:1}100%{-webkit-transform:scale(1) translateY(0);opacity:1}}
+@keyframes eggpop{0%{transform:scale(.3) translateY(30px);opacity:0}60%{transform:scale(1.2) translateY(-8px);opacity:1}100%{transform:scale(1) translateY(0);opacity:1}}
+.evo{text-align:center;padding:12px 0}
+.evo-k{font-size:40px;font-weight:bold;color:#e07000;margin:8px 0}
+.evo img{width:80%;max-width:420px}
+.zukan{display:flex;flex-wrap:wrap;justify-content:center}
+.zk{width:44%;margin:8px;background:#fff;border:3px solid #ddd;border-radius:16px;padding:8px;text-align:center}
+.zk img{width:100%;height:auto}
+.zk.off img{-webkit-filter:brightness(0);filter:brightness(0);opacity:.35}
+.zk.off p{color:#888}.zkneed{font-size:18px;color:#a60;margin:0}
