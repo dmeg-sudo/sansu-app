@@ -1,5 +1,5 @@
 (function(){
-var APP_VERSION='v11',app=document.getElementById('app'),S={g:null,i:0,step:0,sel:[]};
+var APP_VERSION='v12',app=document.getElementById('app'),S={g:null,i:0,step:0,sel:[]};
 function load(){try{return JSON.parse(localStorage.getItem('mathapp'))||{}}catch(e){return {}}}
 function save(d){try{localStorage.setItem('mathapp',JSON.stringify(d))}catch(e){}}
 var D=load();
@@ -45,6 +45,56 @@ function zukan(){var n=eprog().eggs||0,st=Math.min(5,Math.floor(n/10)),h='<h1>'+
  for(i=0;i<5;i++){var open=i<st;h+='<div class="zk '+(open?'on':'off')+'"><img src="'+DINO[i].img+'" alt=""><p>'+(open?T(DINO[i].name):'？？？')+'</p><p class="zkneed">'+T('たまご '+(i+1)*10+'こ')+'</p></div>'}
  h+='</div>';if(n>=50)h+='<p style="text-align:center">'+T('{恐竜|きょうりゅう}キング ⭐'+Math.floor((n-50)/10))+'</p>';
  el(h);app.appendChild(btn('← もどる','',home))}
+
+// ---- 九九のうた ----
+var KU={dan:2,mode:'up',slow:false,idx:-1,aud:null,order:[],playing:false};
+function kukuStop(){KU.playing=false;if(KU.aud){try{KU.aud.onended=null;KU.aud.pause();KU.aud.removeAttribute('src');KU.aud.load()}catch(e){}}KU.aud=null}
+function kukuOrder(){var o=[],i,j,t;if(KU.mode==='down')for(i=9;i>=1;i--)o.push(i);else{for(i=1;i<=9;i++)o.push(i);if(KU.mode==='mix'){for(i=8;i>0;i--){j=Math.floor(Math.random()*(i+1));t=o[i];o[i]=o[j];o[j]=t}}}return o}
+function kukuHome(){kukuStop();el('<div class="top">'+eggChip()+'</div><h1>'+T('🎵 {九九|くく}の {歌|うた}')+'</h1><p style="text-align:center">'+T('{聞|き}きたい {段|だん}を えらんでね')+'</p><div class="chips" id="l"></div>');
+ var l=document.getElementById('l'),d;for(d=1;d<=9;d++)(function(dd){l.appendChild(btn(dd+'の {段|だん}','big',function(){KU.dan=dd;KU.mode='up';kukuDan()}))})(d);
+ app.appendChild(btn('← もどる','',function(){kukuStop();home()}))}
+function kukuLine(n){return KUKU[KU.dan][n-1]}
+function kukuPaint(){var cur=document.getElementById('kucur'),list=document.getElementById('kulist');if(!cur)return;
+ var on=KU.playing&&KU.idx>=0?KU.order[KU.idx]:0,L,i,h='';
+ if(KU.playing&&KU.idx<0)cur.innerHTML='<div class="kread">'+T(KU.dan+'の {段|だん}')+'</div>';
+ else if(on){L=kukuLine(on);cur.innerHTML='<div class="kread">'+L.read+'</div><div class="keq">'+L.a+' × '+L.b+' = '+L.ans+'</div>'}
+ else cur.innerHTML='<div class="khint">'+T('▶︎ {聞|き}く を おしてね')+'</div>';
+ for(i=1;i<=9;i++){L=kukuLine(i);h+='<div class="krow'+(i===on?' on':'')+'"><span class="kr">'+L.read+'</span><span class="ke">'+L.a+'×'+L.b+'='+L.ans+'</span></div>'}
+ list.innerHTML=h}
+function kukuBtns(){var c=document.getElementById('kuctrl');if(!c)return;c.innerHTML='';
+ c.appendChild(btn(KU.playing?'⏹ とめる':'▶︎ きく','big',function(){if(KU.playing){kukuStop();kukuPaint();kukuBtns()}else kukuGo()}));
+ var row=document.createElement('div');row.className='chips';c.appendChild(row);
+ row.appendChild(btn('もういちど','',function(){kukuStop();kukuGo()}));
+ row.appendChild(btn(KU.slow?'🐢 ゆっくり':'🐇 ふつう','sel',function(){KU.slow=!KU.slow;if(KU.aud)KU.aud.playbackRate=KU.slow?0.75:1;kukuBtns()}));
+ var row2=document.createElement('div');row2.className='chips';c.appendChild(row2);
+ [['up','{上|のぼ}り'],['down','{下|くだ}り'],['mix','バラバラ']].forEach(function(x){row2.appendChild(btn(x[1],KU.mode===x[0]?'sel':'',function(){var run=KU.playing;kukuStop();KU.mode=x[0];kukuPaint();kukuBtns();if(run)kukuGo()}))});
+}
+function kukuDan(){kukuStop();el('<div class="top">'+eggChip()+'</div><h1>'+T(KU.dan+'の {段|だん}')+'</h1><div class="kucur" id="kucur"></div><div class="kulist" id="kulist"></div><div id="kuctrl"></div><div id="n"></div>');
+ kukuPaint();kukuBtns();
+ var n=document.getElementById('n');
+ n.appendChild(btn('📝 {九九|くく}クイズ','big',kukuQuiz));
+ n.appendChild(btn('{段|だん}を えらぶ','',function(){kukuStop();kukuHome()}));
+ n.appendChild(btn('← もどる','',function(){kukuStop();home()}))}
+function kukuPlay(src,done){var a=new Audio(src);KU.aud=a;a.preload='auto';a.playbackRate=KU.slow?0.75:1;
+ var fin=function(){if(KU.aud===a){a.onended=null;done()}};
+ a.onended=fin;a.onerror=function(){kukuSpeak(done)};
+ var p=a.play();if(p&&p.catch)p.catch(function(){kukuSpeak(done)})}
+function kukuSpeak(done){try{if(!window.speechSynthesis){done();return}var L=KU.idx<0?KU.dan+'のだん':kukuLine(KU.order[KU.idx]).read,u=new SpeechSynthesisUtterance(L);u.lang='ja-JP';u.rate=KU.slow?0.7:1;u.onend=function(){done()};speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){done()}}
+function kukuGo(){kukuStop();KU.order=kukuOrder();KU.idx=-1;KU.playing=true;kukuBtns();kukuPaint();
+ function next(){if(!KU.playing)return;KU.idx++;if(KU.idx>=KU.order.length){KU.playing=false;KU.idx=-1;kukuPaint();kukuBtns();return}kukuPaint();kukuPlay('audio/kuku/d'+KU.dan+'-i'+KU.order[KU.idx]+'.mp3',next)}
+ kukuPlay('audio/kuku/d'+KU.dan+'-intro.mp3',next)}
+function kukuQuiz(){kukuStop();var o=[1,2,3,4,5,6,7,8,9],i,j,t;for(i=8;i>0;i--){j=Math.floor(Math.random()*(i+1));t=o[i];o[i]=o[j];o[j]=t}KU.qis=o.slice(0,5);KU.qi=0;kukuQ()}
+function kukuQ(){var n=KU.qis[KU.qi],ans=KU.dan*n,ch=[ans],x;
+ while(ch.length<3){x=KU.dan*(1+Math.floor(Math.random()*9));if(ch.indexOf(x)<0)ch.push(x)}
+ el('<div class="top">'+T('クイズ ')+(KU.qi+1)+' / 5</div><div class="q">'+T(KU.dan+' × '+n+' は {何|なん}？')+'</div><div class="kucur"><div class="kread">'+KU.dan+' × '+n+' = ？</div></div><div id="c"></div><div class="msg" id="m"></div><div id="eggbox"></div>');
+ var c=document.getElementById('c'),m=document.getElementById('m');
+ function nxt(){KU.qi++;setTimeout(KU.qi<5?kukuQ:kukuQend,700)}
+ choose(c,m,ch.map(String),String(ans),function(){var p=eprog();if(!p.kuku)p.kuku={};var id=KU.dan+'x'+n,first=!p.kuku[id];if(first)p.kuku[id]=1;var ev=giveEgg(first);if(ev.evolved){showEvolve(ev,nxt);return}if(ev.got)eggPop(ev);nxt()},function(){});
+ app.appendChild(btn('← {歌|うた}に もどる','',function(){kukuStop();kukuDan()}))}
+function kukuQend(){el('<h1 class="done">'+T('よく できたね！')+'</h1><div id="eggbox"></div><div id="n"></div>');
+ document.getElementById('n').appendChild(btn('もういちど クイズ','big',kukuQuiz));
+ document.getElementById('n').appendChild(btn('{歌|うた}に もどる','',kukuDan));
+ document.getElementById('n').appendChild(btn('← はじめに もどる','',home))}
 function home(){
  el('<h1>'+T('かんがえる {教室|きょうしつ}')+'</h1><p style="text-align:center">'+T('だれが やるかな？')+'</p><div class="chips" id="who"></div><div id="menu"></div><div class="ver">'+APP_VERSION+'</div>');
  var w=document.getElementById('who');
@@ -58,6 +108,7 @@ function home(){
  m.appendChild(btn('📐 {図形|ずけい}  ⭐'+gprog().gstars,'big',glist));
  var h=document.createElement('h2');h.innerHTML=T('📚 まんがで まなぶ')+'  ⭐'+mstars(p);m.appendChild(h);
  MANGA.forEach(function(tp){m.appendChild(btn(tp.icon+' '+tp.title,'big',function(){S.tp=tp;eps()}))});
+ m.appendChild(btn('🎵 {九九|くく}の {歌|うた}','big',kukuHome));
  m.appendChild(btn('🦖 {恐竜|きょうりゅう}ずかん','big',zukan));
 }
 function list(){

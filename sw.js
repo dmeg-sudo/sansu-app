@@ -1,7 +1,8 @@
-var V='v11',C='math-'+V,IMG=[];for(var p=1;p<=4;p++)for(var n=1;n<=3;n++)['r1','r2','r3','t1','t2','t3'].forEach(function(e){IMG.push('img/'+e+'/p'+p+'-'+n+'.webp')});
+var V='v12',C='math-'+V,IMG=[];for(var p=1;p<=4;p++)for(var n=1;n<=3;n++)['r1','r2','r3','t1','t2','t3'].forEach(function(e){IMG.push('img/'+e+'/p'+p+'-'+n+'.webp')});
 var DINOIMG=['img/dino/egg.webp','img/dino/s1.webp','img/dino/s2.webp','img/dino/s3.webp','img/dino/s4.webp','img/dino/s5.webp'];
-var CORE=['./','index.html','style.css?v=11','kanji.js?v=11','problems.js?v=11','problems_extra.js?v=11','geometry.js?v=11','manga.js?v=11','app.js?v=11','manifest.json','icon-192.png','icon-512.png'];
-self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(caches.open(C).then(function(c){return c.addAll(CORE.concat(IMG).concat(DINOIMG).map(function(u){return new Request(u,{cache:'reload'})}))}))});
+var KUKUFILES=[];for(var d=1;d<=9;d++){KUKUFILES.push('audio/kuku/d'+d+'-intro.mp3');for(var i=1;i<=9;i++)KUKUFILES.push('audio/kuku/d'+d+'-i'+i+'.mp3')}
+var CORE=['./','index.html','style.css?v=12','kanji.js?v=12','problems.js?v=12','problems_extra.js?v=12','geometry.js?v=12','manga.js?v=12','kuku.js?v=12','app.js?v=12','manifest.json','icon-192.png','icon-512.png'];
+self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(caches.open(C).then(function(c){return c.addAll(CORE.concat(IMG).concat(DINOIMG).concat(KUKUFILES).map(function(u){return new Request(u,{cache:'reload'})}))}))});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x!==C}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
 self.addEventListener('fetch',function(e){var r=e.request;if(r.method!=='GET')return;
  var u=new URL(r.url);if(u.origin!==location.origin)return;
