@@ -1,5 +1,5 @@
 (function(){
-var APP_VERSION='v9',app=document.getElementById('app'),S={g:null,i:0,step:0,sel:[]};
+var APP_VERSION='v10',app=document.getElementById('app'),S={g:null,i:0,step:0,sel:[]};
 function load(){try{return JSON.parse(localStorage.getItem('mathapp'))||{}}catch(e){return {}}}
 function save(d){try{localStorage.setItem('mathapp',JSON.stringify(d))}catch(e){}}
 var D=load();
@@ -252,18 +252,21 @@ function fin(){
 // ---- 筆算メモ（手書き） ----
 function pad(c){
  var w=document.createElement('div');w.className='padw';
- w.innerHTML='<div class="padt">'+T('✏️ {筆算|ひっさん}メモ（{指|ゆび}や ペンで {書|か}けるよ）')+'</div><canvas id="pad" class="pad"></canvas><div class="chips" id="padb"></div>';
+ w.innerHTML='<div class="padt">'+T('✏️ {筆算|ひっさん}メモ（{指|ゆび}や ペンで {書|か}けるよ）')+'</div><canvas id="pad" class="pad"></canvas><div id="padb"></div><div class="chips" id="padc"></div>';
  c.appendChild(w);
- var cv=w.querySelector('canvas'),x=cv.getContext('2d'),r=window.devicePixelRatio||1,er=false,grid=true,dn=false,lx=0,ly=0,W,H;
- function size(){W=cv.offsetWidth;H=cv.offsetHeight;cv.width=W*r;cv.height=H*r;x.setTransform(r,0,0,r,0,0);x.lineCap='round';x.lineJoin='round'}
- size();
+ var cv=w.querySelector('canvas'),x=cv.getContext('2d'),r=window.devicePixelRatio||1,er=false,grid=true,dn=false,lx=0,ly=0,W,H,stks=[],cur=null;
+ function size(){W=cv.offsetWidth;H=cv.offsetHeight;cv.width=W*r;cv.height=H*r;x.setTransform(r,0,0,r,0,0);x.lineCap='round';x.lineJoin='round';redraw()}
  function bg(){cv.style.backgroundImage=grid?'linear-gradient(#cfe0f5 1px,transparent 1px),linear-gradient(90deg,#cfe0f5 1px,transparent 1px)':'none'}
- bg();
+ function wipe(){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.setTransform(r,0,0,r,0,0);x.lineCap='round';x.lineJoin='round'}
+ function drawStroke(s){var p=s.pts;if(!p.length)return;x.globalCompositeOperation=s.er?'destination-out':'source-over';x.strokeStyle='#123';x.lineWidth=s.er?28:4;
+  x.beginPath();x.moveTo(p[0][0],p[0][1]);if(p.length===1)x.lineTo(p[0][0]+0.1,p[0][1]+0.1);else for(var i=1;i<p.length;i++)x.lineTo(p[i][0],p[i][1]);x.stroke()}
+ function redraw(){wipe();for(var i=0;i<stks.length;i++)drawStroke(stks[i]);upd()}
+ function upd(){if(!ub)return;ub.disabled=!stks.length;ub.className='btn big'+(stks.length?'':' off')}
  function pos(e){var b=cv.getBoundingClientRect(),t=e.touches?e.touches[0]||e.changedTouches[0]:e;return [t.clientX-b.left,t.clientY-b.top]}
- function start(e){e.preventDefault();dn=true;var p=pos(e);lx=p[0];ly=p[1];line(lx+0.1,ly+0.1)}
+ function start(e){e.preventDefault();dn=true;var p=pos(e);lx=p[0];ly=p[1];cur={er:er,pts:[[lx,ly]]};line(lx+0.1,ly+0.1)}
  function move(e){if(!dn)return;e.preventDefault();var p=pos(e);line(p[0],p[1])}
- function end(e){dn=false}
- function line(a,b){x.globalCompositeOperation=er?'destination-out':'source-over';x.strokeStyle='#123';x.lineWidth=er?28:4;
+ function end(e){if(dn&&cur&&cur.pts.length){stks.push(cur);upd()}dn=false;cur=null}
+ function line(a,b){if(cur)cur.pts.push([a,b]);x.globalCompositeOperation=er?'destination-out':'source-over';x.strokeStyle='#123';x.lineWidth=er?28:4;
   x.beginPath();x.moveTo(lx,ly);x.lineTo(a,b);x.stroke();lx=a;ly=b}
  if(window.PointerEvent){cv.addEventListener('pointerdown',function(e){try{cv.setPointerCapture(e.pointerId)}catch(_){ }start(e)},false);
   cv.addEventListener('pointermove',move,false);cv.addEventListener('pointerup',end,false);cv.addEventListener('pointercancel',end,false)}
@@ -272,10 +275,12 @@ function pad(c){
  cv.addEventListener('touchstart',function(e){e.preventDefault();if(!window.PointerEvent)start(e)},false);
  cv.addEventListener('touchmove',function(e){e.preventDefault();if(!window.PointerEvent)move(e)},false);
  cv.addEventListener('touchend',function(e){e.preventDefault();if(!window.PointerEvent)end(e)},false);
- var bb=w.querySelector('#padb'),eb;
- eb=btn('🧽 けす','',function(){er=!er;eb.className='btn '+(er?'sel':'')});bb.appendChild(eb);
- bb.appendChild(btn('🗑 ぜんぶ けす','',function(){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.setTransform(r,0,0,r,0,0)}));
- var gb=btn('▦ マス{目|め}','sel',function(){grid=!grid;gb.className='btn '+(grid?'sel':'');bg()});bb.appendChild(gb);
+ var bb=w.querySelector('#padb'),cc=w.querySelector('#padc'),ub,eb;
+ ub=btn('↩︎ もどる','big off',function(){if(!stks.length)return;stks.pop();redraw()});bb.appendChild(ub);
+ eb=btn('🧽 けす','',function(){er=!er;eb.className='btn '+(er?'sel':'')});cc.appendChild(eb);
+ cc.appendChild(btn('🗑 ぜんぶ けす','',function(){stks=[];cur=null;redraw()}));
+ var gb=btn('▦ マス{目|め}','sel',function(){grid=!grid;gb.className='btn '+(grid?'sel':'');bg()});cc.appendChild(gb);
+size();bg();window.addEventListener('resize',size,false);
 }
 home();
 if('serviceWorker' in navigator){
