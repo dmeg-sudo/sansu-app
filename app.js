@@ -1,5 +1,5 @@
 (function(){
-var APP_VERSION='v12',app=document.getElementById('app'),S={g:null,i:0,step:0,sel:[]};
+var APP_VERSION='v13',app=document.getElementById('app'),S={g:null,i:0,step:0,sel:[]};
 function load(){try{return JSON.parse(localStorage.getItem('mathapp'))||{}}catch(e){return {}}}
 function save(d){try{localStorage.setItem('mathapp',JSON.stringify(d))}catch(e){}}
 var D=load();
@@ -29,22 +29,72 @@ var DINO=[
  {img:'img/dino/s4.webp',name:'ティラノ'},
  {img:'img/dino/s5.webp',name:'{恐竜|きょうりゅう}キング'}
 ];
-function eprog(){var p=prog(S.g);if(typeof p.eggs!=='number')p.eggs=0;return p}
+function eprog(){var p=prog(S.g);if(typeof p.eggs!=='number')p.eggs=0;if(typeof p.paid!=='number')p.paid=0;if(!p.pays)p.pays=[];if(!p.calc)p.calc={};return p}
+function yenOf(n){return (n||0)*10}
+function yenTxt(n){return yenOf(n)+'{円|えん}'}
+function eggLab(n){return '🥚 × '+n+'（'+yenOf(n)+'{円|えん}）'}
 function giveEgg(first){var p=eprog(),prev=p.eggs||0;if(first){p.eggs=prev+1;save(D)}var n=p.eggs||0;return {got:!!first,eggs:n,evolved:!!first&&n>0&&n%10===0&&n<=50,stage:Math.min(5,Math.floor(n/10))}}
 function eggBarHtml(){var n=eprog().eggs||0,st=Math.min(5,Math.floor(n/10)),next=n>=50?null:(Math.floor(n/10)+1)*10,cr=n>=50?Math.floor((n-50)/10):0;
  var pct=n>=50?100:(next?Math.min(100,n/next*100):0);
- var lab=n>=50?('🥚 × '+n+(cr?'  ⭐'+cr:'')):('🥚 × '+n+' / '+next);
+ var lab=eggLab(n)+(n<50?'  / '+next:'')+(cr?'  ⭐'+cr:'');
  var face='<img class="eggf" src="'+(st>0?DINO[st-1].img:'img/dino/egg.webp')+'" alt="">';
- return '<div class="ebar">'+face+'<div class="ebar-r"><div class="ebar-l">'+lab+'</div><div class="ebar-t"><div class="ebar-f" style="width:'+pct+'%"></div></div></div></div>'}
-function eggChip(){return '<span class="echip">🥚 '+(S.g?eprog().eggs||0:0)+'</span>'}
-function eggPop(ev){var b=document.getElementById('eggbox');if(!b)return;b.innerHTML='<div class="epop"><img src="img/dino/egg.webp" alt=""><span>+1</span></div>'+eggBarHtml()}
+ return '<div class="ebar">'+face+'<div class="ebar-r"><div class="ebar-l">'+T(lab)+'</div><div class="ebar-t"><div class="ebar-f" style="width:'+pct+'%"></div></div></div></div>'}
+function eggChip(){var n=S.g?eprog().eggs||0:0;return '<span class="echip">'+T('🥚 '+n+'（'+yenOf(n)+'{円|えん}）')+'</span>'}
+function eggPop(ev){var b=document.getElementById('eggbox');if(!b)return;b.innerHTML='<div class="epop"><img src="img/dino/egg.webp" alt=""><span>'+T('+1 🥚  +'+yenOf(1)+'{円|えん}')+'</span></div>'+eggBarHtml()}
 function showEvolve(ev,back){var d=DINO[ev.stage-1];
- el('<div class="evo"><p class="evo-k">'+T('しんかした！')+'</p><img src="'+d.img+'" alt=""><h1>'+T(d.name)+'</h1><p>'+T('たまごを '+ev.eggs+'こ あつめたよ')+'</p><div id="n"></div></div>');
+ el('<div class="evo"><p class="evo-k">'+T('しんかした！')+'</p><img src="'+d.img+'" alt=""><h1>'+T(d.name)+'</h1><p>'+T('たまごを '+ev.eggs+'こ（'+yenTxt(ev.eggs)+'）あつめたよ')+'</p><div id="n"></div></div>');
  document.getElementById('n').appendChild(btn('うれしい！','big',back))}
 function zukan(){var n=eprog().eggs||0,st=Math.min(5,Math.floor(n/10)),h='<h1>'+T('{恐竜|きょうりゅう}ずかん')+'</h1>'+eggBarHtml()+'<div class="zukan">',i;
- for(i=0;i<5;i++){var open=i<st;h+='<div class="zk '+(open?'on':'off')+'"><img src="'+DINO[i].img+'" alt=""><p>'+(open?T(DINO[i].name):'？？？')+'</p><p class="zkneed">'+T('たまご '+(i+1)*10+'こ')+'</p></div>'}
+ for(i=0;i<5;i++){var open=i<st;h+='<div class="zk '+(open?'on':'off')+'"><img src="'+DINO[i].img+'" alt=""><p>'+(open?T(DINO[i].name):'？？？')+'</p><p class="zkneed">'+T('たまご '+(i+1)*10+'こ（'+yenTxt((i+1)*10)+'）')+'</p></div>'}
  h+='</div>';if(n>=50)h+='<p style="text-align:center">'+T('{恐竜|きょうりゅう}キング ⭐'+Math.floor((n-50)/10))+'</p>';
  el(h);app.appendChild(btn('← もどる','',home))}
+
+
+// ---- 計算（筆算）----
+function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+function calcMake(kind){var a,b,ans,op,key,q;
+ if(kind==='add'){if(S.g==='g4'){a=rnd(100,899);b=rnd(20,899)}else{a=rnd(14,99);b=Math.random()<0.4?rnd(2,9):rnd(11,99)}ans=a+b;op='＋';key=a+'+'+b}
+ else if(kind==='sub'){if(S.g==='g4'){a=rnd(200,999);b=rnd(20,a-10)}else{a=rnd(20,99);b=rnd(2,a-2)}ans=a-b;op='−';key=a+'-'+b}
+ else if(kind==='mul'){if(S.g==='g4'){if(Math.random()<0.55){a=rnd(12,99);b=rnd(2,9)}else{a=rnd(11,29);b=rnd(11,19)}}else{a=rnd(2,9);b=rnd(2,9)}ans=a*b;op='×';key=a+'×'+b}
+ else{b=rnd(2,9);ans=S.g==='g4'?rnd(11,99):rnd(2,9);a=b*ans;op='÷';key=a+'÷'+b}
+ return {a:a,b:b,op:op,ans:ans,key:key,kind:kind}}
+function calcNew(kind){var p=eprog(),q,i=0;do{q=calcMake(kind);i++}while(p.calc[q.key]&&i<50);return q}
+function calcHome(){el('<div class="top">'+eggChip()+'</div><h1>'+T('✏️ {計算|けいさん}（{筆算|ひっさん}）')+'</h1><p style="text-align:center">'+T('{式|しき}を {書|か}いて こたえよう。はじめて できた {式|しき}だけ 🥚が もらえるよ')+'</p><div id="l"></div>');
+ var l=document.getElementById('l'),kinds=[['add','たし{算|ざん}'],['sub','ひき{算|ざん}'],['mul','かけ{算|ざん}']];
+ if(S.g==='g4')kinds.push(['div','わり{算|ざん}']);
+ kinds.forEach(function(x){l.appendChild(btn(x[1],'big',function(){S.ck=x[0];S.cq=calcNew(x[0]);calcPlay()}))});
+ app.appendChild(btn('← もどる','',home))}
+function calcPlay(){var q=S.cq;
+ el('<div class="top">'+eggChip()+'</div><h1>'+T('{計算|けいさん}')+'</h1><div class="cfig"><div class="cnums"><div class="crow">&nbsp;'+q.a+'</div><div class="crow"><span class="cop">'+q.op+'</span> '+q.b+'</div></div><div class="cbar"></div></div><div class="step">'+T('{筆算|ひっさん}して、{答|こた}えを {入|い}れよう')+'</div><div id="c"></div><div class="msg" id="m"></div>');
+ var c=document.getElementById('c'),m=document.getElementById('m');
+ pad(c);
+ var d=document.createElement('div');d.style.textAlign='center';d.innerHTML='<input id="a" type="text" inputmode="decimal" autocomplete="off">';c.appendChild(d);
+ c.appendChild(btn('{答|こた}え{合|あ}わせ','big',function(){
+  var raw=document.getElementById('a').value.replace(/[０-９．]/g,function(s){return String.fromCharCode(s.charCodeAt(0)-65248)}).replace(/\s/g,''),v=parseFloat(raw);
+  if(Math.abs(v-q.ans)<1e-9){var p=eprog(),first=!p.calc[q.key];if(first)p.calc[q.key]=1;save(D);var ev=giveEgg(first);
+   function win(){el('<h1 class="done">'+T('{正解|せいかい}！ 🎉')+'</h1><p style="text-align:center;font-size:40px">'+q.a+' '+q.op+' '+q.b+' = '+q.ans+'</p><div id="eggbox"></div><div id="n"></div>');
+    var n=document.getElementById('n');n.appendChild(btn('つぎの {問題|もんだい}','big',function(){S.cq=calcNew(S.ck);calcPlay()}));n.appendChild(btn('{計算|けいさん}に もどる','',calcHome));n.appendChild(btn('← はじめに もどる','',home));if(ev.got)eggPop(ev);else{var note=document.createElement('p');note.style.textAlign='center';note.innerHTML=T('この {式|しき}は すでに 🥚を もらっているよ');n.insertBefore(note,n.firstChild)}}
+   if(ev.evolved)showEvolve(ev,win);else win();
+  }else{m.innerHTML=T('おしい！ {筆算|ひっさん}を もういちど やってみよう')}}));
+ app.appendChild(btn('← もどる','',calcHome))}
+
+// ---- おこづかい（おうちの人）----
+function holdGate(el,fn){var t=null,on=false;
+ function start(e){e.preventDefault();if(on)return;on=true;el.className=(el.className||'')+' holding';
+  t=setTimeout(function(){t=null;on=false;el.className=el.className.replace(' holding','');fn()},3000)}
+ function end(){if(!on)return;on=false;if(t){clearTimeout(t);t=null;el.className=el.className.replace(' holding','')}}
+ el.addEventListener('contextmenu',function(e){e.preventDefault()},false);
+ if(window.PointerEvent){el.addEventListener('pointerdown',start,false);el.addEventListener('pointerup',end,false);el.addEventListener('pointercancel',end,false);el.addEventListener('pointerleave',end,false)}
+ else{el.addEventListener('touchstart',start,false);el.addEventListener('touchend',end,false);el.addEventListener('touchcancel',end,false);el.addEventListener('mousedown',start,false);el.addEventListener('mouseup',end,false);el.addEventListener('mouseleave',end,false)}}
+function allowance(){var p=eprog(),n=p.eggs||0,yen=yenOf(n),paid=p.paid||0,left=Math.max(0,yen-paid);
+ el('<h1>'+T('おこづかい')+'</h1>'+eggBarHtml()+'<div class="allow"><p>'+T('たまご '+n+'こ ＝ ')+'<b>'+T(yen+'{円|えん}')+'</b></p><p>'+T('わたした {分|ぶん}：')+'<b>'+T(paid+'{円|えん}')+'</b></p><p class="left">'+T('まだ わたしていない {分|ぶん}：')+'<b>'+T(left+'{円|えん}')+'</b></p><p class="holdhint">'+T('たまごの {数|かず}は へりません')+'</p></div><p style="text-align:center">'+T('{今|いま} {渡|わた}した {金額|きんがく}')+'</p><div class="chips" id="l"></div><div id="c"></div><div class="msg" id="m"></div>');
+ var l=document.getElementById('l'),c=document.getElementById('c'),m=document.getElementById('m');
+ [100,200,500,1000].forEach(function(v){l.appendChild(btn(v+'{円|えん} {渡|わた}した','',function(){payYen(v)}))});
+ var d=document.createElement('div');d.style.textAlign='center';d.innerHTML='<input id="pay" type="text" inputmode="numeric" autocomplete="off" placeholder="円">';c.appendChild(d);
+ c.appendChild(btn('この {金額|きんがく}を {渡|わた}した','big',function(){var v=parseInt((document.getElementById('pay').value||'').replace(/[０-９]/g,function(s){return String.fromCharCode(s.charCodeAt(0)-65248)}).replace(/[^0-9]/g,''),10);if(!v||v<=0){m.innerHTML=T('{金額|きんがく}を {入|い}れてね');return}payYen(v)}));
+ if((p.pays||[]).length)c.appendChild(btn('いちばん {最後|さいご}の {渡|わた}しを 取り消す','',function(){var last=p.pays.pop();if(last){p.paid=Math.max(0,(p.paid||0)-last);save(D)}allowance()}));
+ app.appendChild(btn('← もどる','',home))}
+function payYen(v){var p=eprog();p.paid=(p.paid||0)+v;if(!p.pays)p.pays=[];p.pays.push(v);save(D);allowance()}
 
 // ---- 九九のうた ----
 var KU={dan:2,mode:'up',slow:false,idx:-1,aud:null,order:[],playing:false};
@@ -105,11 +155,14 @@ function home(){
  var p=prog(S.g);
  m.innerHTML=eggBarHtml()+'<h2>'+T('🔢 {算数|さんすう}')+'</h2>';
  m.appendChild(btn('{文章|ぶんしょう}{問題|もんだい}  ⭐'+p.stars,'big',list));
+ m.appendChild(btn('✏️ {計算|けいさん}（{筆算|ひっさん}）','big',calcHome));
  m.appendChild(btn('📐 {図形|ずけい}  ⭐'+gprog().gstars,'big',glist));
  var h=document.createElement('h2');h.innerHTML=T('📚 まんがで まなぶ')+'  ⭐'+mstars(p);m.appendChild(h);
  MANGA.forEach(function(tp){m.appendChild(btn(tp.icon+' '+tp.title,'big',function(){S.tp=tp;eps()}))});
  m.appendChild(btn('🎵 {九九|くく}の {歌|うた}','big',kukuHome));
  m.appendChild(btn('🦖 {恐竜|きょうりゅう}ずかん','big',zukan));
+ var hold=btn('👪 おうちの{人|ひと}へ（おこづかい）','hold','');holdGate(hold,allowance);m.appendChild(hold);
+ var hint=document.createElement('p');hint.className='holdhint';hint.innerHTML=T('おうちの 人だけ：ボタンを 3びょう ながおし');m.appendChild(hint);
 }
 function list(){
  var p=prog(S.g),ps=PROBLEMS[S.g];
@@ -371,6 +424,7 @@ function pad(c){
  var gb=btn('▦ マス{目|め}','sel',function(){grid=!grid;gb.className='btn '+(grid?'sel':'');bg()});cc.appendChild(gb);
 size();bg();window.addEventListener('resize',size,false);
 }
+window.S=S;window.calcPlay=calcPlay;window.home=home;
 home();
 if('serviceWorker' in navigator){
  var hadCtl=!!navigator.serviceWorker.controller,reloaded=false;

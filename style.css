@@ -103,3 +103,18 @@ svg.geo{display:block;width:100%;max-height:52vh;touch-action:manipulation;-webk
 .krow{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font-size:22px;border-radius:10px}
 .krow.on{background:#ffe08a;font-weight:bold;font-size:26px}
 .krow .kr{letter-spacing:.04em}.krow .ke{color:#a60;margin-left:8px}
+
+/* v13 money + calc + parent */
+.btn.hold{font-size:20px;min-height:56px;background:#f4efe6;border-color:#d0c8b8;color:#6a6258;box-shadow:none}
+.btn.hold.holding{background:#ffe08a;border-color:#e0a020;color:#5a3a00;transform:scale(0.98)}
+.holdhint{text-align:center;font-size:16px;color:#8a8074;margin:8px 12px 20px}
+.cfig{margin:12px auto 8px;width:200px;font-size:42px;font-weight:800;font-family:"Hiragino Kaku Gothic ProN",sans-serif;line-height:1.15;color:#2a2a2a}
+.cnums{text-align:right;padding-right:8px}
+.crow{letter-spacing:4px}
+.cop{float:left;letter-spacing:0}
+.cbar{border-top:4px solid #2a2a2a;margin:4px 0 8px}
+.allow{background:#fff8e8;border:3px solid #e8d8a8;border-radius:16px;padding:12px 16px;margin:8px 12px 16px;font-size:24px}
+.allow p{margin:8px 0}
+.allow .left b{color:#c05600;font-size:30px}
+.echip{white-space:nowrap}
+.epop span{font-size:28px}
