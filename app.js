@@ -1,5 +1,5 @@
 (function(){
-var APP_VERSION='v14',app=document.getElementById('app'),S={g:null,i:0,step:0,sel:[]};
+var APP_VERSION='v15',app=document.getElementById('app'),S={g:null,i:0,step:0,sel:[]};
 function load(){try{return JSON.parse(localStorage.getItem('mathapp'))||{}}catch(e){return {}}}
 function save(d){try{localStorage.setItem('mathapp',JSON.stringify(d))}catch(e){}}
 var D=load();
@@ -29,7 +29,7 @@ var DINO=[
  {img:'img/dino/s4.webp',name:'ティラノ'},
  {img:'img/dino/s5.webp',name:'{恐竜|きょうりゅう}キング'}
 ];
-function eprog(){var p=prog(S.g);if(typeof p.eggs!=='number')p.eggs=0;if(typeof p.paid!=='number')p.paid=0;if(!p.pays)p.pays=[];if(!p.calc)p.calc={};return p}
+function eprog(){var p=prog(S.g);if(typeof p.eggs!=='number')p.eggs=0;if(typeof p.paid!=='number')p.paid=0;if(!p.pays)p.pays=[];if(!p.calc)p.calc={};if(!p.eigo)p.eigo={};return p}
 var YEN_A=500,YEN_K=50;
 function yenOf(n){n=n||0;return Math.round(YEN_A*Math.log(1+n/YEN_K))}
 function yenGain(n){return yenOf(n)-yenOf((n||0)-1)}
@@ -151,6 +151,191 @@ function kukuQend(){el('<h1 class="done">'+T('よく できたね！')+'</h1><di
  document.getElementById('n').appendChild(btn('もういちど クイズ','big',kukuQuiz));
  document.getElementById('n').appendChild(btn('{歌|うた}に もどる','',kukuDan));
  document.getElementById('n').appendChild(btn('← はじめに もどる','',home))}
+
+// ---- 英語（アルファベット・フォニックス・つづり）----
+var EG={aud:null,qi:0,qs:[],mode:'',idx:0,word:null,tapped:[],step:0,dots:0,slot:0,sess:[],si:0,gen:0};
+function eigoLater(fn,ms){var g=EG.gen;setTimeout(function(){if(EG.gen===g)fn()},ms)}
+function eigoLet(ch){ch=String(ch).toLowerCase();for(var i=0;i<EIGO_LET.length;i++)if(EIGO_LET[i].l===ch)return EIGO_LET[i];return EIGO_LET[0]}
+function eigoWord(w){for(var i=0;i<EIGO_CVC.length;i++)if(EIGO_CVC[i].w===w)return EIGO_CVC[i];return null}
+function eigoSrc(kind,id){return 'audio/eigo/'+kind+'-'+id+'.mp3'}
+function eigoStop(){if(EG.aud){try{EG.aud.pause();EG.aud.onended=null}catch(e){}EG.aud=null}try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}}
+function eigoFallback(src){var m=/name-([a-z])/.exec(src);if(m)return m[1].toUpperCase();
+ m=/w-([a-z]+)/.exec(src);if(m)return m[1]==='yoyo'?'yo-yo':m[1];
+ m=/ph-([a-z])/.exec(src);if(m){var L=eigoLet(m[1]);return L.l+', '+L.l+', '+(L.show||L.w)}
+ m=/snd-([a-z])/.exec(src);if(m)return m[1];return ''}
+function eigoAud(src,done){eigoStop();var a=new Audio(src);EG.aud=a;a.preload='auto';
+ var fin=function(){if(EG.aud===a){a.onended=null;if(done)done()}};
+ a.onended=fin;a.onerror=function(){eigoSpeak(src,done)};
+ var p=a.play();if(p&&p.catch)p.catch(function(){eigoSpeak(src,done)})}
+function eigoSpeak(src,done){try{if(!window.speechSynthesis){if(done)done();return}
+ var u=new SpeechSynthesisUtterance(eigoFallback(src));u.lang='en-US';u.rate=0.85;
+ u.onend=function(){if(done)done()};speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){if(done)done()}}
+function eigoQueue(list,done){var i=0;function nx(){if(i>=list.length){if(done)done();return}eigoAud(list[i++],nx)}nx()}
+function eigoEgg(id,after){var p=eprog();if(!p.eigo)p.eigo={};var first=!p.eigo[id];if(first)p.eigo[id]=1;save(D);var ev=giveEgg(first);
+ function go(){if(ev.got&&document.getElementById('eggbox'))eggPop(ev);if(after)after(ev)}
+ if(ev.evolved)showEvolve(ev,go);else go()}
+function eigoDoneMarks(prefix,ids){var p=eprog();if(!p.eigo)p.eigo={};var n=0,i;for(i=0;i<ids.length;i++)if(p.eigo[prefix+ids[i]])n++;return n}
+
+function eigoHome(){EG.gen++;eigoStop();el('<div class="top">'+eggChip()+'</div><h1>'+T('🔤 {英語|えいご}')+'</h1><p style="text-align:center">'+T('アルファベットと フォニックス、{文字|もじ}の つづりを れんしゅうしよう')+'</p><div id="l"></div>');
+ var l=document.getElementById('l');
+ l.appendChild(btn('🔤 アルファベット','big',eigoAbc));
+ l.appendChild(btn('🔊 フォニックス','big',eigoPhHome));
+ l.appendChild(btn('🧩 {綴|つづ}り（タイル）','big',eigoSpHome));
+ app.appendChild(btn('← もどる','',function(){eigoStop();home()}))}
+
+function eigoAbc(){EG.gen++;eigoStop();el('<div class="top">'+eggChip()+'</div><h1>'+T('🔤 アルファベット')+'</h1><p style="text-align:center">'+T('{文字|もじ}を タップすると {名前|なまえ}が きこえるよ')+'</p><div class="abcgrid" id="g"></div><div id="n"></div>');
+ var g=document.getElementById('g');
+ EIGO_LET.forEach(function(L,i){var b=btn(L.L,'abc',function(){EG.idx=i;eigoAbcView()});b.innerHTML=L.L+'<br><small>'+L.l+'</small>';b.setAttribute('data-letter',L.L);g.appendChild(b)});
+ var n=document.getElementById('n');
+ n.appendChild(btn('👂 {名前|なまえ}クイズ','big',function(){eigoQuizStart('name')}));
+ n.appendChild(btn('Aa {大文字|おおもじ}・{小文字|こもじ}','big',function(){eigoQuizStart('match')}));
+ app.appendChild(btn('← もどる','',eigoHome))}
+function eigoAbcView(){eigoStop();var L=EIGO_LET[EG.idx];
+ el('<div class="top">'+eggChip()+'</div><div class="abig">'+L.L+lCase(L)+'</div><p class="ahint">'+T('{名前|なまえ}')+'</p><div id="n"></div>');
+ document.getElementById('n').appendChild(btn('▶︎ {名前|なまえ}を {聞|き}く','big',function(){eigoAud(eigoSrc('name',L.l))}));
+ var nav=document.createElement('div');nav.className='chips';document.getElementById('n').appendChild(nav);
+ if(EG.idx>0)nav.appendChild(btn('← まえ','',function(){EG.idx--;eigoAbcView()}));
+ if(EG.idx<25)nav.appendChild(btn('つぎ →','',function(){EG.idx++;eigoAbcView()}));
+ eigoAud(eigoSrc('name',L.l));
+ app.appendChild(btn('← いちらん','',eigoAbc))}
+function lCase(L){return '<span class="alow">'+L.l+'</span>'}
+
+function eigoPhHome(){EG.gen++;eigoStop();el('<div class="top">'+eggChip()+'</div><h1>'+T('🔊 フォニックス')+'</h1><p style="text-align:center">'+T('{文字|もじ}の {音|おと}と ことばを きこう')+'</p><div class="abcgrid" id="g"></div><div id="n"></div>');
+ var g=document.getElementById('g');
+ EIGO_LET.forEach(function(L,i){var b=btn(L.L+' '+L.em,'abc',function(){EG.idx=i;eigoPhView()});b.setAttribute('data-letter',L.L);g.appendChild(b)});
+ var n=document.getElementById('n');
+ n.appendChild(btn('👂 {音|おと}クイズ','big',function(){eigoQuizStart('snd')}));
+ n.appendChild(btn('🔗 つなげる（ことば）','big',eigoCvcHome));
+ app.appendChild(btn('← もどる','',eigoHome))}
+function eigoPhView(){eigoStop();var L=EIGO_LET[EG.idx];
+ el('<div class="top">'+eggChip()+'</div><div class="abig">'+L.L+lCase(L)+'</div><div class="aemoji">'+L.em+'</div><p class="aword">'+(L.show||L.w)+'</p><div id="n"></div>');
+ var n=document.getElementById('n');
+ n.appendChild(btn('▶︎ '+L.l+', '+L.l+', '+(L.show||L.w),'big',function(){eigoAud(eigoSrc('ph',L.l))}));
+ n.appendChild(btn('{音|おと}だけ {聞|き}く','',function(){eigoAud(eigoSrc('snd',L.l))}));
+ var nav=document.createElement('div');nav.className='chips';n.appendChild(nav);
+ if(EG.idx>0)nav.appendChild(btn('← まえ','',function(){EG.idx--;eigoPhView()}));
+ if(EG.idx<25)nav.appendChild(btn('つぎ →','',function(){EG.idx++;eigoPhView()}));
+ eigoAud(eigoSrc('ph',L.l));
+ app.appendChild(btn('← いちらん','',eigoPhHome))}
+
+function eigoQuizStart(mode){eigoStop();EG.mode=mode;EG.qi=0;EG.qs=shuf('abcdefghijklmnopqrstuvwxyz'.split('')).slice(0,5);eigoQuiz()}
+function eigoQuiz(){eigoStop();var ch=EG.qs[EG.qi],L=eigoLet(ch),title,src,prompt,opts,right,i,x,show;
+ if(EG.mode==='name'){title='{名前|なまえ}クイズ';src=eigoSrc('name',ch);prompt='どの {文字|もじ}？';right=L.L;show=function(c){var X=eigoLet(c);return X.L+' '+X.l}}
+ else if(EG.mode==='snd'){title='{音|おと}クイズ';src=eigoSrc('snd',ch);prompt='この {音|おと}の {文字|もじ}は どれ？';right=L.l;show=function(c){var X=eigoLet(c);return X.L+' '+X.l}}
+ else{var up=Math.random()<0.5;title='{大文字|おおもじ}・{小文字|こもじ}';src=eigoSrc('name',ch);prompt=up?('「'+L.L+'」の {小文字|こもじ}は どれ？'):('「'+L.l+'」の {大文字|おおもじ}は どれ？');right=up?L.l:L.L;show=function(c){var X=eigoLet(c);return up?X.l:X.L}}
+ opts=[ch];while(opts.length<4){x=EIGO_LET[Math.floor(Math.random()*26)].l;if(opts.indexOf(x)<0)opts.push(x)}
+ el('<div class="top">'+eggChip()+' '+T('クイズ ')+(EG.qi+1)+' / 5</div><h1>'+T(title)+'</h1><p style="text-align:center">'+T(prompt)+'</p><div id="n"></div><div id="c"></div><div class="msg" id="m"></div><div id="eggbox"></div>');
+ document.getElementById('n').appendChild(btn('▶︎ {聞|き}く','big',function(){eigoAud(src)}));
+ var c=document.getElementById('c'),m=document.getElementById('m');
+ shuf(opts).forEach(function(o){var lab=show(o),ans=EG.mode==='name'?eigoLet(o).L:(EG.mode==='snd'?eigoLet(o).l:(right===L.l?eigoLet(o).l:eigoLet(o).L));
+  var b=btn(lab,'abc',function(){
+   if(ans===right){b.className='btn abc ok';m.innerHTML=T('そうだね！');var id=(EG.mode==='name'?'en-name-':EG.mode==='snd'?'en-snd-':'en-match-')+L.L;
+    function nxt(){EG.qi++;eigoLater(EG.qi<5?eigoQuiz:eigoQuizEnd,700)}
+    eigoEgg(id,nxt)}
+   else{b.className='btn abc ng';m.innerHTML=T('もういちど {聞|き}いてみよう');eigoAud(src)}});
+  b.setAttribute('data-ans',ans);if(ans===right)b.setAttribute('data-ok','1');c.appendChild(b)});
+ eigoAud(src);
+ app.appendChild(btn('← もどる','',function(){eigoStop();EG.mode==='snd'?eigoPhHome():eigoAbc()}))}
+function eigoQuizEnd(){eigoStop();el('<h1 class="done">'+T('よく できたね！')+'</h1><div id="eggbox"></div><div id="n"></div>');
+ document.getElementById('n').appendChild(btn('もういちど クイズ','big',function(){eigoQuizStart(EG.mode)}));
+ document.getElementById('n').appendChild(btn('← もどる','',function(){EG.mode==='snd'?eigoPhHome():eigoAbc()}))}
+
+function eigoCvcHome(){EG.gen++;eigoStop();el('<div class="top">'+eggChip()+'</div><h1>'+T('🔗 つなげる（ことば）')+'</h1><p style="text-align:center">'+T('{音|おと}を 1つずつ {聞|き}いてから、つなげて よもう')+'</p><div id="l"></div>');
+ var l=document.getElementById('l');
+ l.appendChild(btn('🎲 おまかせ（5もん）','big',function(){eigoCvcStart(shuf(EIGO_CVC.slice()).slice(0,5))}));
+ EIGO_FAM.forEach(function(f){l.appendChild(btn(f.title,'',function(){eigoCvcStart(EIGO_CVC.filter(function(w){return w.fam===f.id}))}))});
+ app.appendChild(btn('← もどる','',eigoPhHome))}
+function eigoCvcStart(list){EG.sess=list;EG.si=0;eigoCvcPlay()}
+function eigoCvcPlay(){eigoStop();if(EG.si>=EG.sess.length){eigoCvcEnd();return}
+ var w=EG.sess[EG.si];EG.word=w;EG.tapped=[0,0,0];EG.step=0;
+ el('<div class="top">'+eggChip()+' '+(EG.si+1)+' / '+EG.sess.length+'</div><h1>'+T('🔗 つなげる')+'</h1><p style="text-align:center">'+T('{左|ひだり}から {順|じゅん}に、{文字|もじ}を タップして {音|おと}を {聞|き}こう')+'</p><div class="slots" id="slots"></div><div id="n"></div><div class="msg" id="m"></div>');
+ eigoCvcPaint();
+ app.appendChild(btn('← もどる','',function(){eigoStop();eigoCvcHome()}))}
+function eigoCvcPaint(){var w=EG.word,s=document.getElementById('slots'),n=document.getElementById('n'),m=document.getElementById('m'),i,next=0;
+ s.innerHTML='';n.innerHTML='';
+ while(next<3&&EG.tapped[next])next++;
+ for(i=0;i<3;i++)(function(ii){var b=document.createElement('button');b.className='slot'+(EG.tapped[ii]?' ok':'')+(ii===next&&EG.step===0?' on':'');b.textContent=w.s[ii];b.setAttribute('data-pos',String(ii));
+  b.onclick=function(){if(EG.step!==0){eigoAud(eigoSrc('snd',w.s[ii]));return}
+   if(ii!==next&&!EG.tapped[ii]){if(m)m.innerHTML=T('{左|ひだり}から {順|じゅん}に おしてね');return}
+   EG.tapped[ii]=1;eigoAud(eigoSrc('snd',w.s[ii]));eigoCvcPaint()};
+  s.appendChild(b)})(i);
+ if(EG.step===0){
+  if(EG.tapped[0]&&EG.tapped[1]&&EG.tapped[2])n.appendChild(btn('▶︎ つなげる','big',eigoCvcBlend));
+ }else if(EG.step===1){
+  n.appendChild(btn('▶︎ もういちど つなげる','',eigoCvcBlend));
+  n.appendChild(document.createElement('p'));
+  var pics=document.createElement('div');pics.className='chips';pics.id='pics';n.appendChild(pics);
+  var choices=[w],x,pool=EIGO_CVC.slice();
+  while(choices.length<4){x=pool[Math.floor(Math.random()*pool.length)];if(!choices.some(function(y){return y.w===x.w}))choices.push(x)}
+  shuf(choices).forEach(function(cw){var b=btn(cw.em,'pic',function(){
+   if(cw.w===w.w){b.className='btn pic ok';var box=document.getElementById('eggbox')||(function(){var d=document.createElement('div');d.id='eggbox';n.appendChild(d);return d})();
+    eigoEgg('en-cvc-'+w.w,function(){EG.si++;eigoLater(eigoCvcPlay,800)})}
+   else{b.className='btn pic ng';if(m)m.innerHTML=T('もういちど {音|おと}を {聞|き}いてみよう');eigoCvcBlend()}});
+   b.setAttribute('data-word',cw.w);pics.appendChild(b)});
+  if(m)m.innerHTML=T('どの え？')}
+}
+function eigoCvcBlend(){var w=EG.word;EG.step=1;eigoCvcPaint();
+ eigoQueue([eigoSrc('snd',w.s[0]),eigoSrc('snd',w.s[1]),eigoSrc('snd',w.s[2]),eigoSrc('w',w.w)])}
+function eigoCvcEnd(){eigoStop();el('<h1 class="done">'+T('よく できたね！')+'</h1><div id="eggbox"></div><div id="n"></div>');
+ document.getElementById('n').appendChild(btn('もういちど','big',eigoCvcHome));
+ document.getElementById('n').appendChild(btn('← もどる','',eigoPhHome))}
+
+function eigoSpHome(){EG.gen++;eigoStop();el('<div class="top">'+eggChip()+'</div><h1>'+T('🧩 {綴|つづ}り')+'</h1><p style="text-align:center">'+T('ことばの {音|おと}を かぞえて、{文字|もじ}タイルを ならべよう。1かい 5ことば')+'</p><div id="l"></div>');
+ var l=document.getElementById('l');
+ l.appendChild(btn('▶︎ はじめる（5ことば）','big',eigoSpStart));
+ app.appendChild(btn('← もどる','',eigoHome))}
+function eigoSpStart(){var start=EIGO_CVC.filter(function(w){return w.fam==='start'}),rest=EIGO_CVC.filter(function(w){return w.fam!=='start'}),list;
+ list=shuf(start).concat(shuf(rest)).slice(0,5);EG.sess=list;EG.si=0;eigoSpPlay()}
+function eigoSpPlay(){eigoStop();if(EG.si>=EG.sess.length){eigoSpEnd();return}
+ EG.word=EG.sess[EG.si];EG.dots=0;EG.step=0;EG.slot=0;EG.placed=['','',''];
+ eigoSpCount()}
+function eigoSpCount(){eigoStop();var w=EG.word;
+ el('<div class="top">'+eggChip()+' '+(EG.si+1)+' / '+EG.sess.length+'</div><h1>'+T('🧩 {綴|つづ}り')+'</h1><div class="aemoji" id="pic">'+w.em+'</div><p style="text-align:center">'+T('いくつの {音|おと}？ タップするたびに 1つの {音|おと}が きこえるよ')+'</p><div class="dots" id="dots"></div><div id="n"></div><div class="msg" id="m"></div>');
+ eigoSpDots();
+ var n=document.getElementById('n');
+ n.appendChild(btn('▶︎ {音|おと}を 1つ {聞|き}く','big',eigoSpTapDot));
+ n.appendChild(btn('ことばを {聞|き}く','',function(){eigoAud(eigoSrc('w',w.w))}));
+ n.appendChild(btn('これで いい','',eigoSpCheckCount));
+ n.appendChild(btn('やりなおす','',function(){EG.dots=0;eigoSpDots();document.getElementById('m').innerHTML=''}));
+ app.appendChild(btn('← もどる','',function(){eigoStop();eigoSpHome()}));
+ eigoAud(eigoSrc('w',w.w))}
+function eigoSpDots(){var d=document.getElementById('dots'),i;if(!d)return;d.innerHTML='';
+ for(i=0;i<EG.dots;i++){var s=document.createElement('span');s.className='dot on';d.appendChild(s)}
+ if(EG.dots===0){var h=document.createElement('span');h.className='dothint';h.innerHTML=T('まだ 0こ');d.appendChild(h)}}
+function eigoSpTapDot(){var w=EG.word;if(EG.dots>=5)return;EG.dots++;eigoSpDots();
+ if(EG.dots<=w.s.length)eigoAud(eigoSrc('snd',w.s[EG.dots-1]))}
+function eigoSpCheckCount(){var w=EG.word,m=document.getElementById('m');
+ if(EG.dots===w.s.length){m.innerHTML=T('そうだね！ '+w.s.length+'つの {音|おと}');eigoLater(eigoSpTiles,700)}
+ else{m.innerHTML=T('もういちど かぞえてみよう');EG.dots=0;eigoSpDots();eigoAud(eigoSrc('w',w.w))}}
+function eigoSpTiles(){eigoStop();var w=EG.word;
+ el('<div class="top">'+eggChip()+' '+(EG.si+1)+' / '+EG.sess.length+'</div><h1>'+T('🧩 {綴|つづ}り')+'</h1><div class="aemoji">'+w.em+'</div><p style="text-align:center" id="pr">'+T('この {音|おと}の {文字|もじ}は どれ？')+'</p><div class="slots" id="slots"></div><div class="tiles" id="tiles"></div><div id="n"></div><div class="msg" id="m"></div><div id="eggbox"></div>');
+ eigoSpSlotPaint();
+ document.getElementById('n').appendChild(btn('▶︎ {音|おと}を {聞|き}く','big',function(){eigoAud(eigoSrc('snd',w.s[EG.slot]))}));
+ app.appendChild(btn('← もどる','',function(){eigoStop();eigoSpHome()}));
+ eigoAud(eigoSrc('snd',w.s[EG.slot]))}
+function eigoSpSlotPaint(){var w=EG.word,s=document.getElementById('slots'),t=document.getElementById('tiles'),i,opts,x;
+ s.innerHTML='';
+ for(i=0;i<3;i++){var sl=document.createElement('div');sl.className='slot'+(EG.placed[i]?' ok':'')+(i===EG.slot?' on':'');sl.textContent=EG.placed[i]||'';sl.setAttribute('data-slot',String(i));s.appendChild(sl)}
+ t.innerHTML='';
+ if(EG.slot>=3)return;
+ opts=[w.s[EG.slot]];
+ while(opts.length<3){x=EIGO_LET[Math.floor(Math.random()*26)].l;if(opts.indexOf(x)<0)opts.push(x)}
+ shuf(opts).forEach(function(o){var b=btn(o,'tile',function(){
+  var m=document.getElementById('m');
+  if(o===w.s[EG.slot]){EG.placed[EG.slot]=o;EG.slot++;m.innerHTML=T('そうだね！');if(EG.slot>=3)eigoSpWin();else{eigoSpSlotPaint();eigoAud(eigoSrc('snd',w.s[EG.slot]));document.getElementById('pr').innerHTML=T('この {音|おと}の {文字|もじ}は どれ？')}}
+  else{b.className='btn tile ng';m.innerHTML=T('どの {音|おと}かな？');eigoAud(eigoSrc('snd',w.s[EG.slot]))}});
+  b.setAttribute('data-letter',o);t.appendChild(b)})}
+function eigoSpWin(){var w=EG.word;eigoSpSlotPaint();
+ eigoAud(eigoSrc('w',w.w));
+ var pr=document.getElementById('pr');if(pr)pr.innerHTML=T('できた！')+' '+w.w.toUpperCase()+' '+w.w;
+ eigoEgg('en-sp-'+w.w,function(){
+  var n=document.getElementById('n');n.innerHTML='';
+  n.appendChild(btn(EG.si+1<EG.sess.length?'つぎの ことば':'おわり','big',function(){EG.si++;eigoSpPlay()}))})}
+function eigoSpEnd(){eigoStop();el('<h1 class="done">'+T('よく できたね！')+'</h1><p style="text-align:center">'+T('5ことば できたよ')+'</p><div id="eggbox"></div><div id="n"></div>');
+ document.getElementById('n').appendChild(btn('もういちど','big',eigoSpHome));
+ document.getElementById('n').appendChild(btn('← もどる','',eigoHome))}
+
+
 function home(){
  el('<h1>'+T('かんがえる {教室|きょうしつ}')+'</h1><p style="text-align:center">'+T('だれが やるかな？')+'</p><div class="chips" id="who"></div><div id="menu"></div><div class="ver">'+APP_VERSION+'</div>');
  var w=document.getElementById('who');
@@ -166,6 +351,7 @@ function home(){
  var h=document.createElement('h2');h.innerHTML=T('📚 まんがで まなぶ')+'  ⭐'+mstars(p);m.appendChild(h);
  MANGA.forEach(function(tp){m.appendChild(btn(tp.icon+' '+tp.title,'big',function(){S.tp=tp;eps()}))});
  m.appendChild(btn('🎵 {九九|くく}の {歌|うた}','big',kukuHome));
+ m.appendChild(btn('🔤 {英語|えいご}','big',eigoHome));
  m.appendChild(btn('🦖 {恐竜|きょうりゅう}ずかん','big',zukan));
  var hold=btn('👪 おうちの{人|ひと}へ（おこづかい）','hold','');holdGate(hold,allowance);m.appendChild(hold);
  var hint=document.createElement('p');hint.className='holdhint';hint.innerHTML=T('おうちの 人だけ：ボタンを 3びょう ながおし');m.appendChild(hint);
@@ -430,7 +616,7 @@ function pad(c){
  var gb=btn('▦ マス{目|め}','sel',function(){grid=!grid;gb.className='btn '+(grid?'sel':'');bg()});cc.appendChild(gb);
 size();bg();window.addEventListener('resize',size,false);
 }
-window.S=S;window.calcPlay=calcPlay;window.home=home;window.yenOf=yenOf;window.yenGain=yenGain;window.YEN_A=YEN_A;window.YEN_K=YEN_K;
+window.S=S;window.calcPlay=calcPlay;window.home=home;window.yenOf=yenOf;window.yenGain=yenGain;window.YEN_A=YEN_A;window.YEN_K=YEN_K;window.EG=EG;window.eigoHome=eigoHome;window.eigoStop=eigoStop;
 home();
 if('serviceWorker' in navigator){
  var hadCtl=!!navigator.serviceWorker.controller,reloaded=false;

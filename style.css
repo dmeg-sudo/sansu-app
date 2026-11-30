@@ -122,3 +122,23 @@ svg.geo{display:block;width:100%;max-height:52vh;touch-action:manipulation;-webk
 .yentab{width:100%;margin:8px 0 0;border-collapse:collapse;font-size:20px}
 .yentab td{padding:4px 8px;border-top:1px solid #e8d8a8}
 .yentab td:last-child{text-align:right;font-weight:bold;white-space:nowrap}
+
+/* v15 eigo */
+.abcgrid{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:8px 0 16px}
+.btn.abc{width:68px;min-height:68px;padding:6px;font-size:26px;font-weight:800;line-height:1.15;margin:0}
+.btn.abc small{font-size:18px;font-weight:700;color:#666}
+.abig{font-size:96px;text-align:center;font-weight:800;line-height:1.05;margin:8px 0 0;letter-spacing:.04em}
+.alow{font-size:64px;color:#555;margin-left:.12em;font-weight:800}
+.aemoji{font-size:84px;text-align:center;line-height:1.1;margin:8px 0}
+.aword{font-size:36px;text-align:center;font-weight:700;margin:0 0 12px}
+.ahint{text-align:center;color:#888;margin:0 0 8px}
+.slots{display:flex;justify-content:center;gap:12px;margin:16px 8px}
+.slot{width:82px;height:90px;border:4px dashed #ccc;border-radius:16px;font-size:48px;font-weight:800;background:#fff;display:flex;align-items:center;justify-content:center;text-transform:lowercase}
+.slot.on{border-color:#f0a020;background:#fff6e0;box-shadow:0 0 0 3px #ffe08a}
+.slot.ok{border-style:solid;border-color:#3a8f4a;background:#e9f8ec}
+.dots{display:flex;justify-content:center;align-items:center;gap:14px;min-height:72px;margin:12px}
+.dot{width:56px;height:56px;border-radius:50%;border:4px solid #e0a020;background:#f0a020;box-shadow:0 2px 0 #d09018}
+.dothint{color:#aaa;font-size:20px}
+.tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:12px 8px 8px}
+.btn.tile{width:92px;min-height:92px;padding:0;font-size:48px;font-weight:800;margin:0;text-transform:lowercase}
+.btn.pic{width:30%;min-width:100px;min-height:100px;font-size:52px;margin:4px;padding:8px;line-height:1.1}
