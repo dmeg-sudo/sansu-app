@@ -142,3 +142,16 @@ svg.geo{display:block;width:100%;max-height:52vh;touch-action:manipulation;-webk
 .tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:12px 8px 8px}
 .btn.tile{width:92px;min-height:92px;padding:0;font-size:48px;font-weight:800;margin:0;text-transform:lowercase}
 .btn.pic{width:30%;min-width:100px;min-height:100px;font-size:52px;margin:4px;padding:8px;line-height:1.1}
+
+/* v16 logs */
+.logsec{background:#fff8e8;border:3px solid #e8d8a8;border-radius:16px;padding:12px 14px;margin:8px 12px 12px;font-size:20px}
+.logsec p{margin:6px 0}
+.logrow{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:18px}
+.loglab{width:7.5em;flex-shrink:0}
+.logn{white-space:nowrap;font-size:16px;color:#555}
+.lbar-t{flex:1;height:16px;background:#f3e2b8;border-radius:9px;overflow:hidden}
+.lbar-f{height:100%;background:#3a8f4a;border-radius:9px;min-width:0}
+.lbar-f.mid{background:#f0a020}
+.lbar-f.low{background:#d05040}
+.weak{margin:4px 0;font-size:18px}
+.logta{width:92%;min-height:180px;display:block;margin:10px auto;font-size:14px;padding:8px;border:2px solid #ccc;border-radius:8px}
