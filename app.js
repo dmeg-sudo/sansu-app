@@ -1,5 +1,5 @@
 (function(){
-var APP_VERSION='v13',app=document.getElementById('app'),S={g:null,i:0,step:0,sel:[]};
+var APP_VERSION='v14',app=document.getElementById('app'),S={g:null,i:0,step:0,sel:[]};
 function load(){try{return JSON.parse(localStorage.getItem('mathapp'))||{}}catch(e){return {}}}
 function save(d){try{localStorage.setItem('mathapp',JSON.stringify(d))}catch(e){}}
 var D=load();
@@ -30,17 +30,20 @@ var DINO=[
  {img:'img/dino/s5.webp',name:'{恐竜|きょうりゅう}キング'}
 ];
 function eprog(){var p=prog(S.g);if(typeof p.eggs!=='number')p.eggs=0;if(typeof p.paid!=='number')p.paid=0;if(!p.pays)p.pays=[];if(!p.calc)p.calc={};return p}
-function yenOf(n){return (n||0)*10}
+var YEN_A=500,YEN_K=50;
+function yenOf(n){n=n||0;return Math.round(YEN_A*Math.log(1+n/YEN_K))}
+function yenGain(n){return yenOf(n)-yenOf((n||0)-1)}
 function yenTxt(n){return yenOf(n)+'{円|えん}'}
 function eggLab(n){return '🥚 × '+n+'（'+yenOf(n)+'{円|えん}）'}
-function giveEgg(first){var p=eprog(),prev=p.eggs||0;if(first){p.eggs=prev+1;save(D)}var n=p.eggs||0;return {got:!!first,eggs:n,evolved:!!first&&n>0&&n%10===0&&n<=50,stage:Math.min(5,Math.floor(n/10))}}
+function giveEgg(first){var p=eprog(),prev=p.eggs||0;if(first){p.eggs=prev+1;save(D)}var n=p.eggs||0;return {got:!!first,eggs:n,gain:first?yenGain(n):0,evolved:!!first&&n>0&&n%10===0&&n<=50,stage:Math.min(5,Math.floor(n/10))}}
 function eggBarHtml(){var n=eprog().eggs||0,st=Math.min(5,Math.floor(n/10)),next=n>=50?null:(Math.floor(n/10)+1)*10,cr=n>=50?Math.floor((n-50)/10):0;
  var pct=n>=50?100:(next?Math.min(100,n/next*100):0);
  var lab=eggLab(n)+(n<50?'  / '+next:'')+(cr?'  ⭐'+cr:'');
  var face='<img class="eggf" src="'+(st>0?DINO[st-1].img:'img/dino/egg.webp')+'" alt="">';
  return '<div class="ebar">'+face+'<div class="ebar-r"><div class="ebar-l">'+T(lab)+'</div><div class="ebar-t"><div class="ebar-f" style="width:'+pct+'%"></div></div></div></div>'}
 function eggChip(){var n=S.g?eprog().eggs||0:0;return '<span class="echip">'+T('🥚 '+n+'（'+yenOf(n)+'{円|えん}）')+'</span>'}
-function eggPop(ev){var b=document.getElementById('eggbox');if(!b)return;b.innerHTML='<div class="epop"><img src="img/dino/egg.webp" alt=""><span>'+T('+1 🥚  +'+yenOf(1)+'{円|えん}')+'</span></div>'+eggBarHtml()}
+function eggPop(ev){var b=document.getElementById('eggbox');if(!b)return;var g=typeof ev.gain==='number'?ev.gain:yenGain(ev.eggs);
+ b.innerHTML='<div class="epop"><img src="img/dino/egg.webp" alt=""><span>'+T('+1 🥚  +'+g+'{円|えん}')+'</span></div>'+eggBarHtml()}
 function showEvolve(ev,back){var d=DINO[ev.stage-1];
  el('<div class="evo"><p class="evo-k">'+T('しんかした！')+'</p><img src="'+d.img+'" alt=""><h1>'+T(d.name)+'</h1><p>'+T('たまごを '+ev.eggs+'こ（'+yenTxt(ev.eggs)+'）あつめたよ')+'</p><div id="n"></div></div>');
  document.getElementById('n').appendChild(btn('うれしい！','big',back))}
@@ -86,8 +89,11 @@ function holdGate(el,fn){var t=null,on=false;
  el.addEventListener('contextmenu',function(e){e.preventDefault()},false);
  if(window.PointerEvent){el.addEventListener('pointerdown',start,false);el.addEventListener('pointerup',end,false);el.addEventListener('pointercancel',end,false);el.addEventListener('pointerleave',end,false)}
  else{el.addEventListener('touchstart',start,false);el.addEventListener('touchend',end,false);el.addEventListener('touchcancel',end,false);el.addEventListener('mousedown',start,false);el.addEventListener('mouseup',end,false);el.addEventListener('mouseleave',end,false)}}
+function yenTable(){var ns=[10,50,100,200],h='<table class="yentab">',i;
+ for(i=0;i<ns.length;i++)h+='<tr><td>'+T('たまご '+ns[i]+'こ')+'</td><td>'+T(yenOf(ns[i])+'{円|えん}')+'</td></tr>';
+ return h+'</table>'}
 function allowance(){var p=eprog(),n=p.eggs||0,yen=yenOf(n),paid=p.paid||0,left=Math.max(0,yen-paid);
- el('<h1>'+T('おこづかい')+'</h1>'+eggBarHtml()+'<div class="allow"><p>'+T('たまご '+n+'こ ＝ ')+'<b>'+T(yen+'{円|えん}')+'</b></p><p>'+T('わたした {分|ぶん}：')+'<b>'+T(paid+'{円|えん}')+'</b></p><p class="left">'+T('まだ わたしていない {分|ぶん}：')+'<b>'+T(left+'{円|えん}')+'</b></p><p class="holdhint">'+T('たまごの {数|かず}は へりません')+'</p></div><p style="text-align:center">'+T('{今|いま} {渡|わた}した {金額|きんがく}')+'</p><div class="chips" id="l"></div><div id="c"></div><div class="msg" id="m"></div>');
+ el('<h1>'+T('おこづかい')+'</h1>'+eggBarHtml()+'<div class="allow"><p>'+T('たまご '+n+'こ ＝ ')+'<b>'+T(yen+'{円|えん}')+'</b></p><p>'+T('わたした {分|ぶん}：')+'<b>'+T(paid+'{円|えん}')+'</b></p><p class="left">'+T('まだ わたしていない {分|ぶん}：')+'<b>'+T(left+'{円|えん}')+'</b></p><p class="holdhint">'+T('たまごの {数|かず}は へりません')+'</p><p class="holdhint">'+T('たまごが ふえるほど 1こあたりの {金額|きんがく}は へっていきます')+'</p>'+yenTable()+'</div><p style="text-align:center">'+T('{今|いま} {渡|わた}した {金額|きんがく}')+'</p><div class="chips" id="l"></div><div id="c"></div><div class="msg" id="m"></div>');
  var l=document.getElementById('l'),c=document.getElementById('c'),m=document.getElementById('m');
  [100,200,500,1000].forEach(function(v){l.appendChild(btn(v+'{円|えん} {渡|わた}した','',function(){payYen(v)}))});
  var d=document.createElement('div');d.style.textAlign='center';d.innerHTML='<input id="pay" type="text" inputmode="numeric" autocomplete="off" placeholder="円">';c.appendChild(d);
@@ -424,7 +430,7 @@ function pad(c){
  var gb=btn('▦ マス{目|め}','sel',function(){grid=!grid;gb.className='btn '+(grid?'sel':'');bg()});cc.appendChild(gb);
 size();bg();window.addEventListener('resize',size,false);
 }
-window.S=S;window.calcPlay=calcPlay;window.home=home;
+window.S=S;window.calcPlay=calcPlay;window.home=home;window.yenOf=yenOf;window.yenGain=yenGain;window.YEN_A=YEN_A;window.YEN_K=YEN_K;
 home();
 if('serviceWorker' in navigator){
  var hadCtl=!!navigator.serviceWorker.controller,reloaded=false;

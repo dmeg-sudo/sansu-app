@@ -1,7 +1,7 @@
-var V='v13',C='math-'+V,IMG=[];for(var p=1;p<=4;p++)for(var n=1;n<=3;n++)['r1','r2','r3','t1','t2','t3'].forEach(function(e){IMG.push('img/'+e+'/p'+p+'-'+n+'.webp')});
+var V='v14',C='math-'+V,IMG=[];for(var p=1;p<=4;p++)for(var n=1;n<=3;n++)['r1','r2','r3','t1','t2','t3'].forEach(function(e){IMG.push('img/'+e+'/p'+p+'-'+n+'.webp')});
 var DINOIMG=['img/dino/egg.webp','img/dino/s1.webp','img/dino/s2.webp','img/dino/s3.webp','img/dino/s4.webp','img/dino/s5.webp'];
 var KUKUFILES=[];for(var d=1;d<=9;d++){KUKUFILES.push('audio/kuku/d'+d+'-intro.mp3');for(var i=1;i<=9;i++)KUKUFILES.push('audio/kuku/d'+d+'-i'+i+'.mp3')}
-var CORE=['./','index.html','style.css?v=13','kanji.js?v=13','problems.js?v=13','problems_extra.js?v=13','geometry.js?v=13','manga.js?v=13','kuku.js?v=13','app.js?v=13','manifest.json','icon-192.png','icon-512.png'];
+var CORE=['./','index.html','style.css?v=14','kanji.js?v=14','problems.js?v=14','problems_extra.js?v=14','geometry.js?v=14','manga.js?v=14','kuku.js?v=14','app.js?v=14','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(caches.open(C).then(function(c){return c.addAll(CORE.concat(IMG).concat(DINOIMG).concat(KUKUFILES).map(function(u){return new Request(u,{cache:'reload'})}))}))});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x!==C}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
 self.addEventListener('fetch',function(e){var r=e.request;if(r.method!=='GET')return;
