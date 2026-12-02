@@ -1,5 +1,5 @@
 (function(){
-var APP_VERSION='v17',app=document.getElementById('app'),S={g:null,i:0,step:0,sel:[]};
+var APP_VERSION='v18',app=document.getElementById('app'),S={g:null,i:0,step:0,sel:[]};
 function load(){try{return JSON.parse(localStorage.getItem('mathapp'))||{}}catch(e){return {}}}
 function save(d){try{localStorage.setItem('mathapp',JSON.stringify(d))}catch(e){}}
 var D=load();
@@ -198,7 +198,7 @@ function logStats(g){var rows=logsOf(g),i,r,by={},days={},steps={ask:0,need:0,op
  return {rows:rows,by:by,days:days,dayList:dayList,steps:steps,weak:w.slice(0,10),doneN:doneN,doneOk:doneOk}}
 function gradeLab(g){return g==='g4'?'4年生':'2年生'}
 function logText(opt){opt=opt||{};var all=!!opt.all,lim=all?0:(opt.limit||300),out=[],gs=['g2','g4'],gi,g,st,sec,d,pc,i,rows,flat=[],r;
- out.push('かんがえる教室 きろく v17');
+ out.push('かんがえる教室 きろく v18');
  out.push('出力: '+ymd()+' '+hm()+'（端末の時計）');
  out.push('※この記録は iPad の中だけにあります。外部サーバーには送っていません。');
  out.push('');
@@ -805,7 +805,7 @@ function pad(c){
  var gb=btn('▦ マス{目|め}','sel',function(){grid=!grid;gb.className='btn '+(grid?'sel':'');bg()});cc.appendChild(gb);
 size();bg();window.addEventListener('resize',size,false);
 }
-window.S=S;window.calcPlay=calcPlay;window.home=home;window.yenOf=yenOf;window.yenGain=yenGain;window.YEN_A=YEN_A;window.YEN_K=YEN_K;window.EG=EG;window.eigoHome=eigoHome;window.eigoStop=eigoStop;window.logText=logText;window.makeLogFile=makeLogFile;window.logAns=logAns;window.logDone=logDone;window.parentHome=parentHome;window.shareLog=shareLog;window.copyLog=copyLog;window.tprog=tprog;window.tMin=tMin;window.setTlim=setTlim;window.setStudy=setStudy;window.studyFlush=studyFlush;window.maybeNag=maybeNag;window.showBreak=showBreak;window.hideBreak=hideBreak;window.TX=TX;window.IDLE_MS=IDLE_MS;window.NAG2_MS=NAG2_MS;
+window.S=S;window.pick=pick;window.play=play;window.prog=prog;window.gpick=gpick;window.gstart=gstart;window.gprog=gprog;window.calcPlay=calcPlay;window.home=home;window.yenOf=yenOf;window.yenGain=yenGain;window.YEN_A=YEN_A;window.YEN_K=YEN_K;window.EG=EG;window.eigoHome=eigoHome;window.eigoStop=eigoStop;window.logText=logText;window.makeLogFile=makeLogFile;window.logAns=logAns;window.logDone=logDone;window.parentHome=parentHome;window.shareLog=shareLog;window.copyLog=copyLog;window.tprog=tprog;window.tMin=tMin;window.setTlim=setTlim;window.setStudy=setStudy;window.studyFlush=studyFlush;window.maybeNag=maybeNag;window.showBreak=showBreak;window.hideBreak=hideBreak;window.TX=TX;window.IDLE_MS=IDLE_MS;window.NAG2_MS=NAG2_MS;
 home();
 studyInit();
 if('serviceWorker' in navigator){

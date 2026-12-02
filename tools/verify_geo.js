@@ -35,6 +35,12 @@ function chk(c,msg){if(!c)err.push(msg)}
  case 'count':chk(v.ps.length===v.ans,tag);break;
  case 'right':var nr2=v.ps.filter(function(_,k){return Math.abs(angAt(v.ps,k)-90)<0.5}).length;chk(nr2===v.ans&&q.steps[1].items.filter(function(x){return x.ok}).length===nr2,tag+' '+nr2);break;
  case 'faces':chk(v.ans===6,tag);break;case 'boxedges':chk(v.n===4&&v.ans===4,tag);break;
+ case 'area':chk(v.w*v.h===v.ans,tag);break;
+ case 'areaL':chk(v.W*v.H-v.w*v.h===v.ans,tag);break;
+ case 'gridsq':chk(v.cols*v.rows===v.ans,tag);break;
+ case 'boxvert':chk(v.ans===8,tag);break;
+ case 'boxedgeN':chk(v.n===12&&v.ans===12,tag);break;
+ case 'boxlen':chk(v.n===4&&v.ans===4,tag);break;
  default:err.push('unknown '+tag)}
  // 最後の答え
  var last=q.steps[q.steps.length-1];if(last.t==='num')chk(Math.abs(last.ans-q.ans)<1e-9||typeof q.ans!=='number',tag+' last');
