@@ -166,3 +166,10 @@ svg.geo{display:block;width:100%;max-height:52vh;touch-action:manipulation;-webk
 .breakmin{font-size:22px !important;color:#666}
 .tchip{text-align:center;font-size:20px;color:#3a7a40;margin:-4px 0 14px;font-weight:bold}
 .tchip.over{color:#c06010}
+
+/* v19 difficulty / gentle hints */
+.qem{background:linear-gradient(transparent 58%,#ffe28a 58%);padding:0 6px;border-radius:6px;font-weight:700}
+.worked{background:#fff8e8;border:3px solid #f0c14b;border-radius:18px;padding:18px 16px;margin:12px 8px;font-size:26px;line-height:1.7}
+.worked .wa{font-size:36px;text-align:center;margin:12px 0 4px}
+.lvchip{display:inline-block;margin:0 8px;font-size:18px;color:#7a6a4a;background:#fff3d0;border-radius:12px;padding:2px 10px}
+.btn.ng{background:#fdecc8;border-color:#e0b050}

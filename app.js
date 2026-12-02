@@ -1,5 +1,5 @@
 (function(){
-var APP_VERSION='v18',app=document.getElementById('app'),S={g:null,i:0,step:0,sel:[]};
+var APP_VERSION='v19',app=document.getElementById('app'),S={g:null,i:0,step:0,sel:[]};
 function load(){try{return JSON.parse(localStorage.getItem('mathapp'))||{}}catch(e){return {}}}
 function save(d){try{localStorage.setItem('mathapp',JSON.stringify(d))}catch(e){}}
 var D=load();
@@ -55,11 +55,27 @@ function zukan(){var n=eprog().eggs||0,st=Math.min(5,Math.floor(n/10)),h='<h1>'+
 
 // ---- 計算（筆算）----
 function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1))}
-function calcMake(kind){var a,b,ans,op,key,q;
- if(kind==='add'){if(S.g==='g4'){a=rnd(100,899);b=rnd(20,899)}else{a=rnd(14,99);b=Math.random()<0.4?rnd(2,9):rnd(11,99)}ans=a+b;op='＋';key=a+'+'+b}
- else if(kind==='sub'){if(S.g==='g4'){a=rnd(200,999);b=rnd(20,a-10)}else{a=rnd(20,99);b=rnd(2,a-2)}ans=a-b;op='−';key=a+'-'+b}
- else if(kind==='mul'){if(S.g==='g4'){if(Math.random()<0.55){a=rnd(12,99);b=rnd(2,9)}else{a=rnd(11,29);b=rnd(11,19)}}else{a=rnd(2,9);b=rnd(2,9)}ans=a*b;op='×';key=a+'×'+b}
- else{b=rnd(2,9);ans=S.g==='g4'?rnd(11,99):rnd(2,9);a=b*ans;op='÷';key=a+'÷'+b}
+function calcMake(kind){var a,b,ans,op,key,lv=curLv('calc'),g4=S.g==='g4';
+ if(kind==='add'){
+  if(lv<=1){if(g4){a=rnd(11,40);b=rnd(11,40)}else{a=rnd(6,20);b=rnd(2,9)}}
+  else if(lv===2){if(g4){a=rnd(50,399);b=rnd(20,399)}else{a=rnd(14,99);b=Math.random()<0.4?rnd(2,9):rnd(11,99)}}
+  else{if(g4){a=rnd(100,899);b=rnd(20,899)}else{a=rnd(40,99);b=rnd(20,99)}}
+  ans=a+b;op='＋';key=a+'+'+b}
+ else if(kind==='sub'){
+  if(lv<=1){if(g4){a=rnd(20,60);b=rnd(2,19)}else{a=rnd(10,20);b=rnd(1,8)};if(b>=a)b=Math.max(1,a-1)}
+  else if(lv===2){if(g4){a=rnd(80,499);b=rnd(20,a-10)}else{a=rnd(20,99);b=rnd(2,a-2)}}
+  else{if(g4){a=rnd(200,999);b=rnd(20,a-10)}else{a=rnd(40,99);b=rnd(11,a-2)}}
+  ans=a-b;op='−';key=a+'-'+b}
+ else if(kind==='mul'){
+  if(lv<=1){a=rnd(2,6);b=rnd(2,6)}
+  else if(lv===2){if(g4){a=rnd(12,99);b=rnd(2,9)}else{a=rnd(2,9);b=rnd(2,9)}}
+  else{if(g4){a=rnd(11,29);b=rnd(11,19)}else{a=rnd(6,9);b=rnd(6,9)}}
+  ans=a*b;op='×';key=a+'×'+b}
+ else{
+  if(lv<=1){b=rnd(2,5);ans=rnd(2,6);a=b*ans}
+  else if(lv===2){b=rnd(2,9);ans=g4?rnd(6,20):rnd(2,9);a=b*ans}
+  else{b=rnd(2,9);ans=g4?rnd(11,99):rnd(2,9);a=b*ans}
+  op='÷';key=a+'÷'+b}
  return {a:a,b:b,op:op,ans:ans,key:key,kind:kind}}
 function calcNew(kind){var p=eprog(),q,i=0;do{q=calcMake(kind);i++}while(p.calc[q.key]&&i<50);return q}
 function calcHome(){el('<div class="top">'+eggChip()+'</div><h1>'+T('✏️ {計算|けいさん}（{筆算|ひっさん}）')+'</h1><p style="text-align:center">'+T('{式|しき}を {書|か}いて こたえよう。はじめて できた {式|しき}だけ 🥚が もらえるよ')+'</p><div id="l"></div>');
@@ -78,7 +94,11 @@ function calcPlay(){var q=S.cq;S.cmiss=0;
    function win(){el('<h1 class="done">'+T('{正解|せいかい}！ 🎉')+'</h1><p style="text-align:center;font-size:40px">'+q.a+' '+q.op+' '+q.b+' = '+q.ans+'</p><div id="eggbox"></div><div id="n"></div>');
     var n=document.getElementById('n');n.appendChild(btn('つぎの {問題|もんだい}','big',function(){S.cq=calcNew(S.ck);calcPlay()}));n.appendChild(btn('{計算|けいさん}に もどる','',calcHome));n.appendChild(btn('← はじめに もどる','',home));if(ev.got)eggPop(ev);else{var note=document.createElement('p');note.style.textAlign='center';note.innerHTML=T('この {式|しき}は すでに 🥚を もらっているよ');n.insertBefore(note,n.firstChild)}}
    if(ev.evolved)showEvolve(ev,win);else win();
-  }else{S.cmiss=(S.cmiss||0)+1;logAns('calc',q.key,0,'ans');m.innerHTML=T('おしい！ {筆算|ひっさん}を もういちど やってみよう')}}));
+  }else{S.cmiss=(S.cmiss||0)+1;logAns('calc',q.key,0,'ans');
+   if(S.cmiss>=3){noteLv('calc',0,q.key);
+    el('<div class="worked"><p>'+T('いっしょに みてみよう。また あとで やってみよう')+'</p><p class="wa">'+q.a+' '+q.op+' '+q.b+' = '+q.ans+'</p></div><div id="n"></div>',1);
+    var n=document.getElementById('n');n.appendChild(btn('つぎの やさしい {問題|もんだい}','big',function(){S.forceEasy=1;S.cq=calcNew(S.ck);calcPlay()}));n.appendChild(btn('{計算|けいさん}に もどる','',calcHome));return}
+   m.innerHTML=T('だいじょうぶ。{筆算|ひっさん}を もういちど やってみよう')}}));
  app.appendChild(btn('← もどる','',calcHome))}
 
 // ---- おこづかい（おうちの人）----
@@ -95,8 +115,8 @@ function yenTable(){var ns=[10,50,100,200],h='<table class="yentab">',i;
 
 // ---- 正答きろく（端末の中だけ。外には 送らない）----
 var LOG_CAP=3000;
-var LOG_SEC=['bunsho','calc','geo','manga','kuku','eigo-name','eigo-snd','eigo-match','eigo-cvc','eigo-sp'];
-var LOG_SEC_LAB={bunsho:'{文章|ぶんしょう}{題|だい}',calc:'{計算|けいさん}',geo:'{図形|ずけい}',manga:'まんが',kuku:'{九九|くく}','eigo-name':'えいご・なまえ','eigo-snd':'えいご・おと','eigo-match':'えいご・おおもじ','eigo-cvc':'えいご・つなげる','eigo-sp':'えいご・つづり'};
+var LOG_SEC=['bunsho','calc','geo','manga','kuku','eigo-name','eigo-snd','eigo-match','eigo-cvc','eigo-sp','eigo-vow'];
+var LOG_SEC_LAB={bunsho:'{文章|ぶんしょう}{題|だい}',calc:'{計算|けいさん}',geo:'{図形|ずけい}',manga:'まんが',kuku:'{九九|くく}','eigo-name':'えいご・なまえ','eigo-snd':'えいご・おと','eigo-match':'えいご・おおもじ','eigo-cvc':'えいご・つなげる','eigo-sp':'えいご・つづり','eigo-vow':'えいご・ぼいん'};
 var LOG_STEP_LAB={ask:'① {何|なに}を きかれている',need:'② {使|つか}う {数|かず}',op:'③ {式|しき}',ans:'④ {答|こた}え',num:'{数|かず}を {入|い}れる',choice:'{選|えら}ぶ',pic:'えを {選|えら}ぶ',tile:'タイル',count:'{音|おと}の {数|かず}'};
 function pad2(n){return n<10?'0'+n:''+n}
 function ymd(d){d=d||new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
@@ -181,9 +201,10 @@ function paintParentTime(){var box=document.getElementById('ptime'),gs=['g2','g4
 
 function logsOf(g){var p=prog(g||S.g);if(!p.logs)p.logs=[];return p.logs}
 function logAns(sec,id,ok,step,extra){if(!S.g)return;var rec={t:Date.now(),d:ymd(),hm:hm(),sec:sec,id:String(id),ok:ok?1:0,st:step||''};
- if(extra){if(extra.done)rec.done=1;if(extra.first)rec.first=1;else if(extra.done)rec.first=0;if(typeof extra.miss==='number')rec.miss=extra.miss}
+ var lv=0;try{lv=curLv(sec)}catch(e){lv=0}if(lv)rec.lv=lv;
+ if(extra){if(extra.done)rec.done=1;if(extra.first)rec.first=1;else if(extra.done)rec.first=0;if(typeof extra.miss==='number')rec.miss=extra.miss;if(extra.lv!=null)rec.lv=extra.lv}
  var a=logsOf(S.g);a.push(rec);while(a.length>LOG_CAP)a.shift();save(D);return rec}
-function logDone(sec,id,miss,step){return logAns(sec,id,1,step||'ans',{done:1,first:(miss||0)===0,miss:miss||0})}
+function logDone(sec,id,miss,step){var rec=logAns(sec,id,1,step||'ans',{done:1,first:(miss||0)===0,miss:miss||0});try{noteLv(sec,(miss||0)===0,id)}catch(e){}return rec}
 function logPct(ok,n){return n?Math.round(ok/n*100):0}
 function logStats(g){var rows=logsOf(g),i,r,by={},days={},steps={ask:0,need:0,op:0,ans:0},weak={},dayList=[],dt,k,w,doneN=0,doneOk=0;
  for(i=6;i>=0;i--){dt=new Date();dt.setDate(dt.getDate()-i);k=ymd(dt);dayList.push(k);days[k]={n:0,ok:0}}
@@ -198,7 +219,7 @@ function logStats(g){var rows=logsOf(g),i,r,by={},days={},steps={ask:0,need:0,op
  return {rows:rows,by:by,days:days,dayList:dayList,steps:steps,weak:w.slice(0,10),doneN:doneN,doneOk:doneOk}}
 function gradeLab(g){return g==='g4'?'4年生':'2年生'}
 function logText(opt){opt=opt||{};var all=!!opt.all,lim=all?0:(opt.limit||300),out=[],gs=['g2','g4'],gi,g,st,sec,d,pc,i,rows,flat=[],r;
- out.push('かんがえる教室 きろく v18');
+ out.push('かんがえる教室 きろく v19');
  out.push('出力: '+ymd()+' '+hm()+'（端末の時計）');
  out.push('※この記録は iPad の中だけにあります。外部サーバーには送っていません。');
  out.push('');
@@ -207,6 +228,7 @@ function logText(opt){opt=opt||{};var all=!!opt.all,lim=all?0:(opt.limit||300),o
   out.push('学習時間 上限 '+tprog(g).tlim+'分 / 今日 '+tMin(g)+'分');
   out.push('  日別の学習時間:');
   out=out.concat(tDaysLines(g));
+  out.push('  レベル: 文章題'+curLvFor(g,'bunsho')+'  図形'+curLvFor(g,'geo')+'  計算'+curLvFor(g,'calc')+'  英語'+curLvFor(g,'eigo'));
   if(!st.doneN&&!st.rows.length){out.push('まだ きろくが ありません。');out.push('');continue}
   out.push('完了 '+st.doneN+'問 / 初回正解 '+st.doneOk+'問（初回正答率 '+logPct(st.doneOk,st.doneN)+'%） / 記録 '+st.rows.length+'件');
   for(i=0;i<LOG_SEC.length;i++){sec=LOG_SEC[i];if(!st.by[sec]||(!st.by[sec].n&&!st.by[sec].miss))continue;
@@ -218,11 +240,11 @@ function logText(opt){opt=opt||{};var all=!!opt.all,lim=all?0:(opt.limit||300),o
   if(st.weak.length){out.push('  まちがいの 多い問題:');for(i=0;i<st.weak.length;i++)out.push('    '+(LOG_SEC_LAB[st.weak[i].sec]||st.weak[i].sec).replace(/\{([^|}]+)\|([^}]+)\}/g,'$1')+' '+st.weak[i].id+'  まちがい'+st.weak[i].miss+(st.weak[i].n?'  完了'+st.weak[i].n:''))}
   out.push('')}
  out.push('--- TSV ---');
- out.push(['grade','date','time','sec','id','ok','first','miss','step','done'].join('\t'));
+ out.push(['grade','date','time','section','id','ok','first','miss','step','done','level'].join('\t'));
  for(gi=0;gi<gs.length;gi++){rows=logsOf(gs[gi]);for(i=0;i<rows.length;i++){r=rows[i];flat.push({g:gs[gi],r:r})}}
  flat.sort(function(a,b){return (a.r.t||0)-(b.r.t||0)});
  if(lim&&flat.length>lim)flat=flat.slice(flat.length-lim);
- for(i=0;i<flat.length;i++){r=flat[i].r;out.push([flat[i].g,r.d||'',r.hm||'',r.sec||'',r.id||'',r.ok?1:0,r.done?(r.first?1:0):'',r.done?(r.miss||0):'',r.st||'',r.done?1:''].join('\t'))}
+ for(i=0;i<flat.length;i++){r=flat[i].r;out.push([flat[i].g,r.d||'',r.hm||'',r.sec||'',r.id||'',r.ok?1:0,r.done?(r.first?1:0):'',r.done?(r.miss||0):'',r.st||'',r.done?1:'',r.lv||''].join('\t'))}
  return out.join('\n')}
 function makeLogFile(){var text=logText({all:1}),name='sansu-log-'+ymdCompact()+'.txt',file=null;
  try{file=new File([text],name,{type:'text/plain'})}catch(e){file=null}
@@ -260,6 +282,7 @@ function parentMoney(){var p=eprog(),n=p.eggs||0,yen=yenOf(n),paid=p.paid||0,lef
  if((p.pays||[]).length)cc.appendChild(btn('いちばん {最後|さいご}の {渡|わた}しを 取り消す','',function(){var last=p.pays.pop();if(last){p.paid=Math.max(0,(p.paid||0)-last);save(D)}parentHome('money')}))}
 function parentLog(){var st=logStats(S.g),c=document.getElementById('pbody'),h='',i,sec,d,pc,cls,lab,worst,mx,sk;
  h+='<p class="holdhint">'+T('{記録|きろく}は この iPad の {中|なか}だけ。外には おくられません。きょうから 記録されます')+'</p>';
+ h+=levelBlockHtml(S.g);
  h+='<div class="logsec"><p><b>'+T('初回の {正答率|せいとうりつ}')+'</b>　'+T('完了 '+st.doneN+'問 / 初回 '+st.doneOk+'問（'+logPct(st.doneOk,st.doneN)+'%）')+'</p>';
  if(!st.doneN&&!st.rows.length)h+='<p>'+T('まだ きろくが ありません')+'</p>';
  for(i=0;i<LOG_SEC.length;i++){sec=LOG_SEC[i];if(!st.by[sec]||(!st.by[sec].n&&!st.by[sec].miss))continue;
@@ -367,6 +390,7 @@ function eigoHome(){EG.gen++;eigoStop();el('<div class="top">'+eggChip()+'</div>
  var l=document.getElementById('l');
  l.appendChild(btn('🔤 アルファベット','big',eigoAbc));
  l.appendChild(btn('🔊 フォニックス','big',eigoPhHome));
+ l.appendChild(btn('🎵 ぼいんの {音|おと}','big',eigoVowStart));
  l.appendChild(btn('🧩 {綴|つづ}り（タイル）','big',eigoSpHome));
  app.appendChild(btn('← もどる','',function(){eigoStop();home()}))}
 
@@ -391,6 +415,7 @@ function eigoPhHome(){EG.gen++;eigoStop();el('<div class="top">'+eggChip()+'</di
  var g=document.getElementById('g');
  EIGO_LET.forEach(function(L,i){var b=btn(L.L+' '+L.em,'abc',function(){EG.idx=i;eigoPhView()});b.setAttribute('data-letter',L.L);g.appendChild(b)});
  var n=document.getElementById('n');
+ n.appendChild(btn('🎵 ぼいんの {音|おと}','big',eigoVowStart));
  n.appendChild(btn('👂 {音|おと}クイズ','big',function(){eigoQuizStart('snd')}));
  n.appendChild(btn('🔗 つなげる（ことば）','big',eigoCvcHome));
  app.appendChild(btn('← もどる','',eigoHome))}
@@ -405,32 +430,87 @@ function eigoPhView(){eigoStop();var L=EIGO_LET[EG.idx];
  eigoAud(eigoSrc('ph',L.l));
  app.appendChild(btn('← いちらん','',eigoPhHome))}
 
-function eigoQuizStart(mode){eigoStop();EG.mode=mode;EG.qi=0;EG.qs=shuf('abcdefghijklmnopqrstuvwxyz'.split('')).slice(0,5);eigoQuiz()}
-function eigoQuiz(){eigoStop();EG.qmiss=0;var ch=EG.qs[EG.qi],L=eigoLet(ch),title,src,prompt,opts,right,i,x,show,esec;
+function eigoQuizPool(mode){var lv=curLv('eigo'),all='abcdefghijklmnopqrstuvwxyz'.split(''),vow=['a','e','i','o','u'];
+ if(mode==='snd'&&lv<=1)return shuf(vow);
+ return shuf(all).slice(0,5)}
+function eigoQuizStart(mode){eigoStop();EG.mode=mode;EG.qi=0;EG.qs=eigoQuizPool(mode);eigoQuiz()}
+function eigoQuiz(){eigoStop();EG.qmiss=0;var ch=EG.qs[EG.qi],L=eigoLet(ch),title,src,prompt,opts,right,i,x,show,esec,id,nopt,pool;
  if(EG.mode==='name'){title='{名前|なまえ}クイズ';src=eigoSrc('name',ch);prompt='どの {文字|もじ}？';right=L.L;show=function(c){var X=eigoLet(c);return X.L+' '+X.l}}
  else if(EG.mode==='snd'){title='{音|おと}クイズ';src=eigoSrc('snd',ch);prompt='この {音|おと}の {文字|もじ}は どれ？';right=L.l;show=function(c){var X=eigoLet(c);return X.L+' '+X.l}}
  else{var up=Math.random()<0.5;title='{大文字|おおもじ}・{小文字|こもじ}';src=eigoSrc('name',ch);prompt=up?('「'+L.L+'」の {小文字|こもじ}は どれ？'):('「'+L.l+'」の {大文字|おおもじ}は どれ？');right=up?L.l:L.L;show=function(c){var X=eigoLet(c);return up?X.l:X.L}}
  esec=EG.mode==='name'?'eigo-name':(EG.mode==='snd'?'eigo-snd':'eigo-match');
- opts=[ch];while(opts.length<4){x=EIGO_LET[Math.floor(Math.random()*26)].l;if(opts.indexOf(x)<0)opts.push(x)}
- el('<div class="top">'+eggChip()+' '+T('クイズ ')+(EG.qi+1)+' / 5</div><h1>'+T(title)+'</h1><p style="text-align:center">'+T(prompt)+'</p><div id="n"></div><div id="c"></div><div class="msg" id="m"></div><div id="eggbox"></div>',1);
+ id=(EG.mode==='name'?'en-name-':EG.mode==='snd'?'en-snd-':'en-match-')+L.L;
+ nopt=curLv('eigo')<=1?2:4;
+ pool=(EG.mode==='snd'&&curLv('eigo')<=1)?['a','e','i','o','u']:null;
+ opts=[ch];while(opts.length<nopt){x=pool?pool[Math.floor(Math.random()*pool.length)]:EIGO_LET[Math.floor(Math.random()*26)].l;if(opts.indexOf(x)<0)opts.push(x)}
+ el('<div class="top">'+eggChip()+' '+T('クイズ ')+(EG.qi+1)+' / '+EG.qs.length+'</div><h1>'+T(title)+'</h1><p style="text-align:center">'+T(prompt)+'</p><div id="n"></div><div id="c"></div><div class="msg" id="m"></div><div id="eggbox"></div>',1);
  document.getElementById('n').appendChild(btn('▶︎ {聞|き}く','big',function(){eigoAud(src)}));
  var c=document.getElementById('c'),m=document.getElementById('m');
+ function nxt(){EG.qi++;eigoLater(EG.qi<EG.qs.length?eigoQuiz:eigoQuizEnd,700)}
+ function reveal(){var bs=c.querySelectorAll('.btn');Array.prototype.forEach.call(bs,function(bb){if(bb.getAttribute('data-ok')==='1')bb.className='btn abc ok'});
+  m.innerHTML=T('こたえは これだよ。また あとで やってみよう');eigoAud(src);
+  var go=btn('つぎへ','big',function(){noteLv('eigo',0,id);nxt()});document.getElementById('n').appendChild(go)}
  shuf(opts).forEach(function(o){var lab=show(o),ans=EG.mode==='name'?eigoLet(o).L:(EG.mode==='snd'?eigoLet(o).l:(right===L.l?eigoLet(o).l:eigoLet(o).L));
   var b=btn(lab,'abc',function(){
-   if(ans===right){b.className='btn abc ok';m.innerHTML=T('そうだね！');var id=(EG.mode==='name'?'en-name-':EG.mode==='snd'?'en-snd-':'en-match-')+L.L;
-    function nxt(){EG.qi++;eigoLater(EG.qi<5?eigoQuiz:eigoQuizEnd,700)}
+   if(ans===right){b.className='btn abc ok';m.innerHTML=T('そうだね！');
     logDone(esec,id,EG.qmiss||0,'ans');eigoEgg(id,nxt)}
-   else{b.className='btn abc ng';EG.qmiss=(EG.qmiss||0)+1;logAns(esec,id,0,'ans');m.innerHTML=T('もういちど {聞|き}いてみよう');eigoAud(src)}});
+   else{b.className='btn abc ng';EG.qmiss=(EG.qmiss||0)+1;logAns(esec,id,0,'ans');
+    if(EG.qmiss>=2){reveal();return}
+    m.innerHTML=T('だいじょうぶ。もういちど {聞|き}いてみよう');eigoAud(src)}});
   b.setAttribute('data-ans',ans);if(ans===right)b.setAttribute('data-ok','1');c.appendChild(b)});
  eigoAud(src);
- app.appendChild(btn('← もどる','',function(){eigoStop();EG.mode==='snd'?eigoPhHome():eigoAbc()}))}
+ app.appendChild(btn('← もどる','',function(){eigoStop();EG.mode==='snd'||EG.mode==='vow'?eigoPhHome():eigoAbc()}))}
 function eigoQuizEnd(){eigoStop();el('<h1 class="done">'+T('よく できたね！')+'</h1><div id="eggbox"></div><div id="n"></div>');
  document.getElementById('n').appendChild(btn('もういちど クイズ','big',function(){eigoQuizStart(EG.mode)}));
  document.getElementById('n').appendChild(btn('← もどる','',function(){EG.mode==='snd'?eigoPhHome():eigoAbc()}))}
 
+function eigoVowStart(){eigoStop();EG.mode='vow';EG.qi=0;EG.qs=[];
+ var vows=shuf(['a','e','i','o','u']).slice(0,3),ws,i;
+ for(i=0;i<vows.length;i++)EG.qs.push({t:'snd',v:vows[i]});
+ ws=EIGO_CVC.filter(function(w){return (w.lv||1)===1&&w.s&&'aeiou'.indexOf(w.s[1])>=0});
+ shuf(ws).slice(0,2).forEach(function(w){EG.qs.push({t:'mid',w:w,v:w.s[1]})});
+ eigoVowPlay()}
+function eigoVowPlay(){eigoStop();if(EG.qi>=EG.qs.length){eigoVowEnd();return}
+ EG.qmiss=0;var q=EG.qs[EG.qi],opts=[q.v],pool=['a','e','i','o','u'],nopt=curLv('eigo')<=1?2:3,x,src,prompt,title,id;
+ while(opts.length<nopt){x=pool[Math.floor(Math.random()*pool.length)];if(opts.indexOf(x)<0)opts.push(x)}
+ if(q.t==='mid'){title='ぼいんの {音|おと}';src=eigoSrc('w',q.w.w);prompt='この ことばの なかの {音|おと}は どれ？';id='en-vow-'+q.w.w}
+ else{title='ぼいんの {音|おと}';src=eigoSrc('snd',q.v);prompt='この {音|おと}の {文字|もじ}は どれ？';id='en-vow-'+q.v.toUpperCase()}
+ el('<div class="top">'+eggChip()+' '+(EG.qi+1)+' / '+EG.qs.length+'</div><h1>'+T(title)+'</h1>'+(q.t==='mid'?'<div class="aemoji">'+q.w.em+'</div>':'')+'<p style="text-align:center">'+T(prompt)+'</p><div id="n"></div><div id="c"></div><div class="msg" id="m"></div><div id="eggbox"></div>',1);
+ document.getElementById('n').appendChild(btn('▶︎ {聞|き}く','big',function(){eigoAud(src)}));
+ var c=document.getElementById('c'),m=document.getElementById('m');
+ function nxt(){EG.qi++;eigoLater(eigoVowPlay,700)}
+ function reveal(){var bs=c.querySelectorAll('.btn');Array.prototype.forEach.call(bs,function(bb){if(bb.getAttribute('data-ok')==='1')bb.className='btn abc ok'});
+  m.innerHTML=T('こたえは 「'+q.v+'」 だよ。また あとで やってみよう');eigoAud(src);noteLv('eigo',0,id);
+  document.getElementById('n').appendChild(btn('つぎへ','big',nxt))}
+ shuf(opts).forEach(function(o){var lab=o.toUpperCase()+' '+o,b=btn(lab,'abc',function(){
+  if(o===q.v){b.className='btn abc ok';m.innerHTML=T('そうだね！');logDone('eigo-vow',id,EG.qmiss||0,'ans');eigoEgg(id,nxt)}
+  else{b.className='btn abc ng';EG.qmiss=(EG.qmiss||0)+1;logAns('eigo-vow',id,0,'ans');
+   if(EG.qmiss>=2){reveal();return}
+   m.innerHTML=T('だいじょうぶ。もういちど {聞|き}いてみよう');eigoAud(src)}});
+  if(o===q.v)b.setAttribute('data-ok','1');c.appendChild(b)});
+ eigoAud(src);
+ app.appendChild(btn('← もどる','',function(){eigoStop();eigoHome()}))}
+function eigoVowEnd(){eigoStop();el('<h1 class="done">'+T('よく できたね！')+'</h1><div id="eggbox"></div><div id="n"></div>');
+ document.getElementById('n').appendChild(btn('もういちど','big',eigoVowStart));
+ document.getElementById('n').appendChild(btn('← もどる','',eigoHome))}
+
+
+
+function eigoPickWords(n){var lv=curLv('eigo'),r=Math.random(),rev=(dprog().review.eigo||[]),pool,cur,easy,out=[],w,ids;
+ function ofLv(x){return EIGO_CVC.filter(function(w){return (w.lv||1)===x})}
+ if(S.forceEasy){S.forceEasy=0;pool=ofLv(1)}
+ else if(r<0.10&&rev.length){ids=rev;pool=EIGO_CVC.filter(function(w){return ids.indexOf(w.w)>=0||ids.indexOf('en-cvc-'+w.w)>=0||ids.indexOf('en-sp-'+w.w)>=0});if(!pool.length)pool=ofLv(lv)}
+ else if(r<0.30&&lv>1)pool=ofLv(lv-1).concat(ofLv(1));
+ else pool=ofLv(lv);
+ if(!pool.length)pool=EIGO_CVC.filter(function(w){return (w.lv||1)<=lv});
+ if(!pool.length)pool=EIGO_CVC.slice();
+ pool=shuf(pool.slice());
+ while(out.length<n&&pool.length){w=pool.shift();if(!out.some(function(y){return y.w===w.w}))out.push(w)}
+ while(out.length<n){w=EIGO_CVC[Math.floor(Math.random()*EIGO_CVC.length)];if(!out.some(function(y){return y.w===w.w}))out.push(w)}
+ return out}
 function eigoCvcHome(){EG.gen++;eigoStop();el('<div class="top">'+eggChip()+'</div><h1>'+T('🔗 つなげる（ことば）')+'</h1><p style="text-align:center">'+T('{音|おと}を 1つずつ {聞|き}いてから、つなげて よもう')+'</p><div id="l"></div>');
  var l=document.getElementById('l');
- l.appendChild(btn('🎲 おまかせ（5もん）','big',function(){eigoCvcStart(shuf(EIGO_CVC.slice()).slice(0,5))}));
+ l.appendChild(btn('🎲 おまかせ（5もん）','big',function(){eigoCvcStart(eigoPickWords(5))}));
  EIGO_FAM.forEach(function(f){l.appendChild(btn(f.title,'',function(){eigoCvcStart(EIGO_CVC.filter(function(w){return w.fam===f.id}))}))});
  app.appendChild(btn('← もどる','',eigoPhHome))}
 function eigoCvcStart(list){EG.sess=list;EG.si=0;eigoCvcPlay()}
@@ -453,12 +533,16 @@ function eigoCvcPaint(){var w=EG.word,s=document.getElementById('slots'),n=docum
   n.appendChild(btn('▶︎ もういちど つなげる','',eigoCvcBlend));
   n.appendChild(document.createElement('p'));
   var pics=document.createElement('div');pics.className='chips';pics.id='pics';n.appendChild(pics);
-  var choices=[w],x,pool=EIGO_CVC.slice();
-  while(choices.length<4){x=pool[Math.floor(Math.random()*pool.length)];if(!choices.some(function(y){return y.w===x.w}))choices.push(x)}
+  var choices=[w],x,pool=EIGO_CVC.slice(),nch=curLv('eigo')<=1?2:4;
+  while(choices.length<nch){x=pool[Math.floor(Math.random()*pool.length)];if(!choices.some(function(y){return y.w===x.w}))choices.push(x)}
   shuf(choices).forEach(function(cw){var b=btn(cw.em,'pic',function(){
    if(cw.w===w.w){b.className='btn pic ok';var box=document.getElementById('eggbox')||(function(){var d=document.createElement('div');d.id='eggbox';n.appendChild(d);return d})();
     logDone('eigo-cvc',w.w,EG.wmiss||0,'pic');eigoEgg('en-cvc-'+w.w,function(){EG.si++;eigoLater(eigoCvcPlay,800)})}
-   else{b.className='btn pic ng';EG.wmiss=(EG.wmiss||0)+1;logAns('eigo-cvc',w.w,0,'pic');if(m)m.innerHTML=T('もういちど {音|おと}を {聞|き}いてみよう');eigoCvcBlend()}});
+   else{b.className='btn pic ng';EG.wmiss=(EG.wmiss||0)+1;logAns('eigo-cvc',w.w,0,'pic');
+    if(EG.wmiss>=2){var bs=pics.querySelectorAll('.btn');Array.prototype.forEach.call(bs,function(bb){if(bb.getAttribute('data-word')===w.w)bb.className='btn pic ok'});
+     if(m)m.innerHTML=T('こたえは '+w.w+' だよ。また あとで やってみよう');eigoAud(eigoSrc('w',w.w));noteLv('eigo',0,w.w);
+     n.appendChild(btn('つぎへ','big',function(){S.forceEasy=1;EG.si++;eigoCvcPlay()}));return}
+    if(m)m.innerHTML=T('だいじょうぶ。もういちど {音|おと}を {聞|き}いてみよう');eigoCvcBlend()}});
    b.setAttribute('data-word',cw.w);pics.appendChild(b)});
   if(m)m.innerHTML=T('どの え？')}
 }
@@ -472,8 +556,7 @@ function eigoSpHome(){EG.gen++;eigoStop();el('<div class="top">'+eggChip()+'</di
  var l=document.getElementById('l');
  l.appendChild(btn('▶︎ はじめる（5ことば）','big',eigoSpStart));
  app.appendChild(btn('← もどる','',eigoHome))}
-function eigoSpStart(){var start=EIGO_CVC.filter(function(w){return w.fam==='start'}),rest=EIGO_CVC.filter(function(w){return w.fam!=='start'}),list;
- list=shuf(start).concat(shuf(rest)).slice(0,5);EG.sess=list;EG.si=0;eigoSpPlay()}
+function eigoSpStart(){EG.sess=eigoPickWords(5);EG.si=0;eigoSpPlay()}
 function eigoSpPlay(){eigoStop();if(EG.si>=EG.sess.length){eigoSpEnd();return}
  EG.word=EG.sess[EG.si];EG.dots=0;EG.step=0;EG.slot=0;EG.placed=['','',''];EG.wmiss=0;
  eigoSpCount()}
@@ -494,7 +577,9 @@ function eigoSpTapDot(){var w=EG.word;if(EG.dots>=5)return;EG.dots++;eigoSpDots(
  if(EG.dots<=w.s.length)eigoAud(eigoSrc('snd',w.s[EG.dots-1]))}
 function eigoSpCheckCount(){var w=EG.word,m=document.getElementById('m');
  if(EG.dots===w.s.length){m.innerHTML=T('そうだね！ '+w.s.length+'つの {音|おと}');eigoLater(eigoSpTiles,700)}
- else{EG.wmiss=(EG.wmiss||0)+1;logAns('eigo-sp',w.w,0,'count');m.innerHTML=T('もういちど かぞえてみよう');EG.dots=0;eigoSpDots();eigoAud(eigoSrc('w',w.w))}}
+ else{EG.wmiss=(EG.wmiss||0)+1;logAns('eigo-sp',w.w,0,'count');
+  if(EG.wmiss>=2){m.innerHTML=T('この ことばは '+w.s.length+'つの {音|おと}だよ');eigoAud(eigoSrc('w',w.w));eigoLater(eigoSpTiles,900);return}
+  m.innerHTML=T('だいじょうぶ。もういちど かぞえてみよう');EG.dots=0;eigoSpDots();eigoAud(eigoSrc('w',w.w))}}
 function eigoSpTiles(){eigoStop();var w=EG.word;
  el('<div class="top">'+eggChip()+' '+(EG.si+1)+' / '+EG.sess.length+'</div><h1>'+T('🧩 {綴|つづ}り')+'</h1><div class="aemoji">'+w.em+'</div><p style="text-align:center" id="pr">'+T('この {音|おと}の {文字|もじ}は どれ？')+'</p><div class="slots" id="slots"></div><div class="tiles" id="tiles"></div><div id="n"></div><div class="msg" id="m"></div><div id="eggbox"></div>',1);
  eigoSpSlotPaint();
@@ -507,11 +592,18 @@ function eigoSpSlotPaint(){var w=EG.word,s=document.getElementById('slots'),t=do
  t.innerHTML='';
  if(EG.slot>=3)return;
  opts=[w.s[EG.slot]];
- while(opts.length<3){x=EIGO_LET[Math.floor(Math.random()*26)].l;if(opts.indexOf(x)<0)opts.push(x)}
+ var nopt=curLv('eigo')<=1?2:3;
+ while(opts.length<nopt){x=EIGO_LET[Math.floor(Math.random()*26)].l;if(opts.indexOf(x)<0)opts.push(x)}
  shuf(opts).forEach(function(o){var b=btn(o,'tile',function(){
   var m=document.getElementById('m');
   if(o===w.s[EG.slot]){EG.placed[EG.slot]=o;EG.slot++;m.innerHTML=T('そうだね！');if(EG.slot>=3)eigoSpWin();else{eigoSpSlotPaint();eigoAud(eigoSrc('snd',w.s[EG.slot]));document.getElementById('pr').innerHTML=T('この {音|おと}の {文字|もじ}は どれ？')}}
-  else{b.className='btn tile ng';EG.wmiss=(EG.wmiss||0)+1;logAns('eigo-sp',w.w,0,'tile');m.innerHTML=T('どの {音|おと}かな？');eigoAud(eigoSrc('snd',w.s[EG.slot]))}});
+  else{b.className='btn tile ng';EG.wmiss=(EG.wmiss||0)+1;logAns('eigo-sp',w.w,0,'tile');
+   if(EG.wmiss>=2){m.innerHTML=T('こたえは 「'+w.s[EG.slot]+'」 だよ');eigoAud(eigoSrc('snd',w.s[EG.slot]));
+    var okb=t.querySelector('[data-letter="'+w.s[EG.slot]+'"]');if(okb)okb.className='btn tile ok';
+    EG.placed[EG.slot]=w.s[EG.slot];EG.slot++;
+    if(EG.slot>=3){noteLv('eigo',0,w.w);eigoLater(function(){var n=document.getElementById('n');if(n){n.innerHTML='';n.appendChild(btn('つぎの やさしい ことば','big',function(){S.forceEasy=1;EG.si++;eigoSpPlay()}))}},800);return}
+    eigoLater(function(){eigoSpSlotPaint();eigoAud(eigoSrc('snd',w.s[EG.slot]))},800);return}
+   m.innerHTML=T('だいじょうぶ。どの {音|おと}かな？');eigoAud(eigoSrc('snd',w.s[EG.slot]))}});
   b.setAttribute('data-letter',o);t.appendChild(b)})}
 function eigoSpWin(){var w=EG.word;eigoSpSlotPaint();
  eigoAud(eigoSrc('w',w.w));
@@ -548,31 +640,106 @@ function list(){
  var p=prog(S.g),ps=PROBLEMS[S.g];
  el('<div class="top"><span>⭐ '+p.stars+'</span>'+eggChip()+'</div><h1>'+T('{問題|もんだい}を {選|えら}ぼう')+'</h1><div class="chips" id="l"></div>');
  var l=document.getElementById('l');
- ps.forEach(function(q,i){l.appendChild(btn((p.done[i]?'✅ ':'')+'{問題|もんだい} '+(i+1),p.done[i]?'ok':'',function(){S.i=i;S.step=1;S.sel=[];S.miss=0;play()}))});
+ ps.forEach(function(q,i){l.appendChild(btn((p.done[i]?'✅ ':'')+'{問題|もんだい} '+(i+1)+(q.lv?(' ·'+q.lv):''),p.done[i]?'ok':'',function(){startBunsho(i)}))});
  app.insertBefore(btn('🎲 おまかせ（ランダム）','big',pick),document.getElementById('l'));
  app.appendChild(btn('← もどる','',home));
 }
+
+// ---- 難易度（1〜3）。たくさん 成功してから 少しずつ 上げる。2回 続くと 下げる ----
+var LV_MAX=3,LV_UP_STREAK=3,LV_UP_N=5,LV_UP_RATE=0.8,LV_DOWN_STREAK=2;
+function dsec(sec){if(!sec)return '';if(String(sec).indexOf('eigo')===0)return 'eigo';return sec}
+function dprogOf(g){var p=prog(g||S.g);if(!p.diff)p.diff={bunsho:1,geo:1,calc:1,eigo:1};if(!p.dhist)p.dhist={bunsho:[],geo:[],calc:[],eigo:[]};if(!p.review)p.review={bunsho:[],geo:[],calc:[],eigo:[]};
+ ['bunsho','geo','calc','eigo'].forEach(function(s){if(p.diff[s]==null)p.diff[s]=1;if(!p.dhist[s])p.dhist[s]=[];if(!p.review[s])p.review[s]=[]});return p}
+function dprog(){return dprogOf(S.g)}
+function curLvFor(g,sec){var s=dsec(sec);if(s!=='bunsho'&&s!=='geo'&&s!=='calc'&&s!=='eigo')return 0;return Math.max(1,Math.min(LV_MAX,dprogOf(g).diff[s]||1))}
+function curLv(sec){return curLvFor(S.g,sec)}
+function lvStars(n){var s='',i;for(i=1;i<=LV_MAX;i++)s+=(i<=n?'★':'☆');return s}
+function levelBlockHtml(g){var h='<div class="logsec"><p><b>'+T('いまの レベル')+'</b></p>',rows=[['bunsho','{文章|ぶんしょう}{題|だい}'],['geo','{図形|ずけい}'],['calc','{計算|けいさん}'],['eigo','{英語|えいご}']],i,lv;
+ for(i=0;i<rows.length;i++){lv=curLvFor(g,rows[i][0]);h+='<div class="logrow"><span class="loglab">'+T(rows[i][1])+'</span><span class="lvchip">'+lvStars(lv)+'（'+lv+'）</span></div>'}
+ return h+'<p class="holdhint">'+T('3かい 連続で はじめに できると 上がるよ。2かい 続くと やさしくするよ')+'</p></div>'}
+function addReview(sec,id){var p=dprog(),s=dsec(sec),arr,k=String(id);if(!p.review[s])return;arr=p.review[s];if(arr.indexOf(k)<0)arr.push(k);while(arr.length>30)arr.shift()}
+function dropReview(sec,id){var p=dprog(),s=dsec(sec),arr,k=String(id),i;if(!p.review[s])return;arr=p.review[s];i=arr.indexOf(k);if(i>=0)arr.splice(i,1)}
+function noteLv(sec,firstOk,id){var p=dprog(),s=dsec(sec),lv;if(s!=='bunsho'&&s!=='geo'&&s!=='calc'&&s!=='eigo')return;
+ lv=p.diff[s]||1;p.dhist[s].push({ok:firstOk?1:0,id:String(id),lv:lv,t:Date.now()});while(p.dhist[s].length>20)p.dhist[s].shift();
+ if(firstOk)dropReview(s,id);else addReview(s,id);adjustLv(s);save(D)}
+function adjustLv(sec){var p=dprog(),s=dsec(sec),h=p.dhist[s]||[],lv=p.diff[s]||1,i,okrow=0,missrow=0,last,n=0,ok=0;
+ if(!h.length)return;
+ for(i=h.length-1;i>=0;i--){if(h[i].ok){if(missrow===0)okrow++;else break}else{if(okrow===0)missrow++;else break}}
+ if(missrow>=LV_DOWN_STREAK&&lv>1){p.diff[s]=lv-1;return}
+ okrow=0;for(i=h.length-1;i>=0;i--){if((h[i].lv||lv)!==lv)break;if(h[i].ok)okrow++;else break}
+ last=h.filter(function(x){return (x.lv||lv)===lv}).slice(-LV_UP_N);
+ for(i=0;i<last.length;i++){n++;if(last[i].ok)ok++}
+ if((okrow>=LV_UP_STREAK||(n>=LV_UP_N&&ok/n>=LV_UP_RATE))&&lv<LV_MAX)p.diff[s]=lv+1}
+function pickTarget(sec){var p=dprog(),s=dsec(sec),lv=p.diff[s]||1,r=Math.random(),rev=p.review[s]||[];
+ if(S.forceEasy){S.forceEasy=0;return {kind:'lv',lv:1}}
+ if(r<0.10&&rev.length)return {kind:'review'};
+ if(r<0.30&&lv>1)return {kind:'lv',lv:lv-1};
+ return {kind:'lv',lv:lv}}
+function pickIndexed(ps,isDone,seen,curI,sec,idOf){
+ var target=pickTarget(sec),c=[],i,want,ids,lvof;
+ function lvofq(q){return q.lv||2}
+ if(target.kind==='review'){
+  ids=dprog().review[dsec(sec)]||[];
+  for(i=0;i<ps.length;i++)if(ids.indexOf(String(idOf(i)))>=0&&i!==curI&&!seen[i])c.push(i);
+  if(!c.length)for(i=0;i<ps.length;i++)if(ids.indexOf(String(idOf(i)))>=0&&i!==curI)c.push(i);
+  if(c.length)return c[Math.floor(Math.random()*c.length)];
+  target={kind:'lv',lv:curLv(sec)}
+ }
+ want=target.lv;
+ for(i=0;i<ps.length;i++)if(!seen[i]&&!isDone(i)&&lvofq(ps[i])===want)c.push(i);
+ if(!c.length)for(i=0;i<ps.length;i++)if(!seen[i]&&!isDone(i)&&lvofq(ps[i])<=want)c.push(i);
+ if(!c.length)for(i=0;i<ps.length;i++)if(!seen[i]&&lvofq(ps[i])===want)c.push(i);
+ if(!c.length)for(i=0;i<ps.length;i++)if(lvofq(ps[i])===want&&i!==curI)c.push(i);
+ if(!c.length)for(i=0;i<ps.length;i++)if(i!==curI)c.push(i);
+ if(!c.length)for(i=0;i<ps.length;i++)c.push(i);
+ return c[Math.floor(Math.random()*c.length)]
+}
+function qHtml(q,em){var raw=q.q||'',parts=raw.split('。').filter(function(x){return x.length}),last,head;
+ if(parts.length>1){last=parts.pop();head=parts.join('。')+'。';
+  if(/か/.test(last))return T(head)+(em?'<span class="qem">':'')+T(last)+'。'+(em?'</span>':'')}
+ return (em?'<span class="qem">':'')+T(raw)+(em?'</span>':'')}
+function startBunsho(i){S.i=i;S.step=1;S.sel=[];S.miss=0;S.ansMiss=0;S.hintQ=0;play()}
+function showWorkedBunsho(){var q=PROBLEMS[S.g][S.i],unit=T(q.unit||''),ans=q.at!=null?q.at:q.ans;
+ noteLv('bunsho',0,S.i+1);
+ el('<div class="top"><span>'+T('{問題|もんだい} ')+(S.i+1)+'</span></div><div class="q">'+qHtml(q,1)+'</div>'+
+  '<div class="worked"><p>'+T('いっしょに みてみよう。また あとで やってみよう')+'</p>'+
+  '<p>'+T('① きかれているのは：')+' '+T(q.ask[0])+'</p>'+
+  '<p>'+T('② {使|つか}う {数|かず}：')+' '+(q.need||[]).join(', ')+'</p>'+
+  '<p>'+T('③ {式|しき}：')+' '+esc(String(q.ops[0]))+'</p>'+
+  '<p class="wa">'+T('④ {答|こた}え：')+' '+ans+' '+unit+'</p></div><div id="n"></div>',1);
+ var n=document.getElementById('n');
+ n.appendChild(btn('つぎの やさしい {問題|もんだい}','big',function(){S.forceEasy=1;pick()}));
+ n.appendChild(btn('{問題|もんだい} いちらん','',list))}
+function showWorkedGeo(){var q=GEO[S.g][S.gi],ans=q.at!=null?q.at:q.ans,unit='';
+ if(q.steps){var last=q.steps[q.steps.length-1];if(last&&last.unit)unit=T(last.unit);if(last&&last.ans!=null&&ans==null)ans=last.ans}
+ noteLv('geo',0,S.gi+1);
+ el('<div class="top"><span>'+T('📐 '+q.cat)+'</span></div><div class="q">'+T(q.q)+'</div>'+
+  '<div class="gwrap"><svg class="geo" viewBox="0 0 400 300">'+q.svg+'</svg></div>'+
+  '<div class="worked"><p>'+T('いっしょに みてみよう。また あとで やってみよう')+'</p>'+
+  '<p class="wa">'+T('{答|こた}え：')+' '+(typeof ans==='string'?T(ans):ans)+' '+unit+'</p></div><div id="n"></div>',1);
+ var n=document.getElementById('n');
+ n.appendChild(btn('つぎの やさしい {問題|もんだい}','big',function(){S.forceEasy=1;gpick()}));
+ n.appendChild(btn('{問題|もんだい} いちらん','',glist))}
+
 // ランダム: このセッションで まだ 出していない 問題から（まだ 正解していない 問題を ゆうせん）
 function pick(){
- var ps=PROBLEMS[S.g],p=prog(S.g);if(!S.seen)S.seen={};if(!S.seen[S.g])S.seen[S.g]={};var sn=S.seen[S.g],c=[],i;
- for(i=0;i<ps.length;i++)if(!sn[i]&&!p.done[i])c.push(i);
- if(!c.length)for(i=0;i<ps.length;i++)if(!sn[i])c.push(i);
- if(!c.length){S.seen[S.g]={};sn=S.seen[S.g];for(i=0;i<ps.length;i++)if(i!==S.i)c.push(i)}
- S.i=c[Math.floor(Math.random()*c.length)];S.step=1;S.sel=[];S.miss=0;play()
+ var ps=PROBLEMS[S.g],p=prog(S.g);if(!S.seen)S.seen={};if(!S.seen[S.g])S.seen[S.g]={};var sn=S.seen[S.g];
+ var i=pickIndexed(ps,function(i){return !!p.done[i]},sn,S.i,'bunsho',function(i){return i+1});
+ startBunsho(i)
 }
 var STEPS=['','① {何|なに}を きかれている？','② {使|つか}う {数|かず}は どれ？（{全部|ぜんぶ} {選|えら}んでね）','③ どんな {式|しき}に なる？','④ {答|こた}えを {入|い}れよう'];
 function choose(c,m,arr,right,next,onMiss){shuf(arr).forEach(function(t){var b=btn(t,'',function(){
   if(t===right){b.className='btn ok';m.innerHTML=T('そうだね！ よく {読|よ}めたね 👍');next()}
-  else{b.className='btn ng';onMiss();m.innerHTML=T('もういちど {問題|もんだい}を ゆっくり {読|よ}んでみよう')}});c.appendChild(b)})}
+  else{b.className='btn ng';onMiss();if(document.getElementById('c'))m.innerHTML=T('だいじょうぶ。もういちど ゆっくり {読|よ}んでみよう')}});c.appendChild(b)})}
 function play(){
- var q=PROBLEMS[S.g][S.i];if(!S.seen)S.seen={};if(!S.seen[S.g])S.seen[S.g]={};S.seen[S.g][S.i]=1;
- el('<div class="top"><span>'+T('{問題|もんだい} ')+(S.i+1)+'</span><span>⭐ '+prog(S.g).stars+'</span></div>'+
-  '<div class="q">'+T(q.q)+'</div><div class="step">'+T(STEPS[S.step])+'</div><div id="c"></div><div class="msg" id="m"></div>',1);
+ var q=PROBLEMS[S.g][S.i],em=S.step===1&&((q.lv||2)<=1||S.hintQ);if(!S.seen)S.seen={};if(!S.seen[S.g])S.seen[S.g]={};S.seen[S.g][S.i]=1;
+ el('<div class="top"><span>'+T('{問題|もんだい} ')+(S.i+1)+'</span><span class="lvchip">'+T('レベル ')+(q.lv||'')+'</span><span>⭐ '+prog(S.g).stars+'</span></div>'+
+  '<div class="q">'+qHtml(q,em)+'</div><div class="step">'+T(STEPS[S.step])+(S.hintQ&&S.step===1?'　'+T('黄色の ところを よく みてね'):'')+'</div><div id="c"></div><div class="msg" id="m"></div>',1);
  var c=document.getElementById('c'),m=document.getElementById('m');
  function next(){S.step++;S.sel=[];setTimeout(play,700)}
- function miss(){S.miss++;logAns('bunsho',S.i+1,0,S.step===1?'ask':(S.step===3?'op':'need'))}
- if(S.step===1)choose(c,m,q.ask,q.ask[0],next,miss);
- else if(S.step===3)choose(c,m,q.ops,q.ops[0],next,miss);
+ function afterMiss(stepName){S.miss++;logAns('bunsho',S.i+1,0,stepName);if(S.miss>=3){showWorkedBunsho();return true}return false}
+ if(S.step===1)choose(c,m,q.ask,q.ask[0],next,function(){afterMiss('ask')});
+ else if(S.step===3)choose(c,m,q.ops,q.ops[0],next,function(){afterMiss('op')});
  else if(S.step===2){
   var decoy=q.decoy!==undefined?q.decoy:q.nums[0]+(S.g==='g2'?10:100),opts=q.nums.slice();
   if(opts.indexOf(decoy)<0)opts.push(decoy);
@@ -582,7 +749,7 @@ function play(){
   c.appendChild(btn('これで いい！','big',function(){
    var ok=S.sel.length===q.need.length&&q.need.every(function(n){return S.sel.indexOf(n)>=0});
    if(ok){m.innerHTML=T('ばっちり！ {数|かず}を {見|み}つけられたね');next()}
-   else{S.miss++;logAns('bunsho',S.i+1,0,'need');m.innerHTML=T('{問題|もんだい}の {中|なか}の {数|かず}を もういちど さがしてみよう')}}));
+   else{if(!afterMiss('need'))m.innerHTML=T('{問題|もんだい}の {中|なか}の {数|かず}を もういちど さがしてみよう')}}));
  } else {
   var fb=btn('🖼 {図|ず}を {見|み}る','',function(){fb.outerHTML='<div class="fig">'+T(q.fig)+'</div>'});c.appendChild(fb);
   pad(c);
@@ -596,12 +763,13 @@ function play(){
     function win(){
      el('<h1 class="done">'+T('{正解|せいかい}！ 🎉')+'</h1><p style="text-align:center;font-size:48px">'+'⭐'.repeat(st)+'</p><p style="text-align:center">'+(q.at||q.ans)+' '+T(q.unit)+'</p><div id="eggbox"></div><div id="n"></div>');
      var n=document.getElementById('n');
-     if(S.i+1<PROBLEMS[S.g].length)n.appendChild(btn('つぎの {問題|もんだい}','big',function(){S.i++;S.step=1;S.miss=0;play()}));
-     n.appendChild(btn('🎲 おまかせで つぎへ','',pick));
+     n.appendChild(btn('🎲 おまかせで つぎへ','big',pick));
      n.appendChild(btn('{問題|もんだい} いちらん','',list));
      if(ev.got)eggPop(ev)}
     if(ev.evolved)showEvolve(ev,win);else win();
-   }else{S.miss++;logAns('bunsho',S.i+1,0,'ans');m.innerHTML=T('おしい！ {式|しき}を もういちど {計算|けいさん}してみよう')}}));
+   }else{S.ansMiss=(S.ansMiss||0)+1;if(afterMiss('ans'))return;
+    if(S.ansMiss>=2){m.innerHTML=T('だいじょうぶ。{問題|もんだい}を もういちど よんでみよう');S.hintQ=1;S.ansMiss=0;S.step=1;S.sel=[];setTimeout(play,900);return}
+    m.innerHTML=T('だいじょうぶ。{式|しき}を もういちど {計算|けいさん}してみよう')}}));
  }
  app.appendChild(btn('← いちらんへ','',list));
 }
@@ -615,11 +783,9 @@ function glist(){
  app.insertBefore(btn('🎲 おまかせ（ランダム）','big',gpick),document.getElementById('l'));
  app.appendChild(btn('← もどる','',home));
 }
-function gpick(){var ps=GEO[S.g],p=gprog();if(!S.gseen)S.gseen={};if(!S.gseen[S.g])S.gseen[S.g]={};var sn=S.gseen[S.g],c=[],i;
- for(i=0;i<ps.length;i++)if(!sn[i]&&!p.geo[i])c.push(i);
- if(!c.length)for(i=0;i<ps.length;i++)if(!sn[i])c.push(i);
- if(!c.length){S.gseen[S.g]={};for(i=0;i<ps.length;i++)if(i!==S.gi)c.push(i)}
- gstart(c[Math.floor(Math.random()*c.length)])}
+function gpick(){var ps=GEO[S.g],p=gprog();if(!S.gseen)S.gseen={};if(!S.gseen[S.g])S.gseen[S.g]={};var sn=S.gseen[S.g];
+ var i=pickIndexed(ps,function(i){return !!p.geo[i]},sn,S.gi,'geo',function(i){return i+1});
+ gstart(i)}
 function gstart(i){S.gi=i;S.gs=0;S.gmiss=0;S.gov='';S.glab='';if(!S.gseen)S.gseen={};if(!S.gseen[S.g])S.gseen[S.g]={};S.gseen[S.g][i]=1;gplay()}
 function gplay(){
  var q=GEO[S.g][S.gi],st=q.steps[S.gs];
@@ -629,11 +795,12 @@ function gplay(){
  var c=document.getElementById('c'),m=document.getElementById('m'),sv=document.getElementById('gsvg');
  function next(){if(S.gs+1<q.steps.length){S.gs++;setTimeout(gplay,700)}else setTimeout(gdone,700)}
  function nextBtn(){c.appendChild(btn('わかった！ つぎへ →','big',function(){S.gs++;if(S.gs<q.steps.length)gplay();else gdone()}))}
- if(st.t==='ask'||st.t==='choice')choose(c,m,st.ch,st.ch[0],next,function(){S.gmiss++;logAns('geo',S.gi+1,0,st.t)});
+ function gmiss(step){S.gmiss++;logAns('geo',S.gi+1,0,step);if(S.gmiss>=2){showWorkedGeo();return true}return false}
+ if(st.t==='ask'||st.t==='choice')choose(c,m,st.ch,st.ch[0],next,function(){gmiss(st.t)});
  else if(st.t==='num'){
   var d=document.createElement('div');d.style.textAlign='center';d.innerHTML='<input id="a" type="text" inputmode="decimal" autocomplete="off"> '+T(st.unit);c.appendChild(d);
   c.appendChild(btn('{答|こた}え{合|あ}わせ','big',function(){var v=parseFloat(document.getElementById('a').value.replace(/[０-９．]/g,function(s){return String.fromCharCode(s.charCodeAt(0)-65248)}));
-   if(Math.abs(v-st.ans)<1e-9){m.innerHTML=T('{正解|せいかい}！');next()}else{S.gmiss++;logAns('geo',S.gi+1,0,'num');m.innerHTML=T('おしい！ もういちど たしかめてみよう')}}));
+   if(Math.abs(v-st.ans)<1e-9){m.innerHTML=T('{正解|せいかい}！');next()}else{if(!gmiss('num'))m.innerHTML=T('だいじょうぶ。もういちど たしかめてみよう')}}));
  } else if(st.t==='tap'){
   var got={},n=0,lab='';
   st.ids.forEach(function(id){var g=sv.querySelector('[data-id="'+id+'"]');if(g)g.setAttribute('class','tp tg')});
@@ -805,7 +972,7 @@ function pad(c){
  var gb=btn('▦ マス{目|め}','sel',function(){grid=!grid;gb.className='btn '+(grid?'sel':'');bg()});cc.appendChild(gb);
 size();bg();window.addEventListener('resize',size,false);
 }
-window.S=S;window.pick=pick;window.play=play;window.prog=prog;window.gpick=gpick;window.gstart=gstart;window.gprog=gprog;window.calcPlay=calcPlay;window.home=home;window.yenOf=yenOf;window.yenGain=yenGain;window.YEN_A=YEN_A;window.YEN_K=YEN_K;window.EG=EG;window.eigoHome=eigoHome;window.eigoStop=eigoStop;window.logText=logText;window.makeLogFile=makeLogFile;window.logAns=logAns;window.logDone=logDone;window.parentHome=parentHome;window.shareLog=shareLog;window.copyLog=copyLog;window.tprog=tprog;window.tMin=tMin;window.setTlim=setTlim;window.setStudy=setStudy;window.studyFlush=studyFlush;window.maybeNag=maybeNag;window.showBreak=showBreak;window.hideBreak=hideBreak;window.TX=TX;window.IDLE_MS=IDLE_MS;window.NAG2_MS=NAG2_MS;
+window.S=S;window.pick=pick;window.play=play;window.prog=prog;window.gpick=gpick;window.gstart=gstart;window.gprog=gprog;window.calcPlay=calcPlay;window.calcMake=calcMake;window.calcNew=calcNew;window.home=home;window.yenOf=yenOf;window.yenGain=yenGain;window.YEN_A=YEN_A;window.YEN_K=YEN_K;window.EG=EG;window.eigoHome=eigoHome;window.eigoStop=eigoStop;window.eigoQuizStart=eigoQuizStart;window.eigoQuiz=eigoQuiz;window.eigoVowStart=eigoVowStart;window.eigoPickWords=eigoPickWords;window.logText=logText;window.makeLogFile=makeLogFile;window.logAns=logAns;window.logDone=logDone;window.parentHome=parentHome;window.shareLog=shareLog;window.copyLog=copyLog;window.tprog=tprog;window.tMin=tMin;window.setTlim=setTlim;window.setStudy=setStudy;window.studyFlush=studyFlush;window.maybeNag=maybeNag;window.showBreak=showBreak;window.hideBreak=hideBreak;window.TX=TX;window.IDLE_MS=IDLE_MS;window.NAG2_MS=NAG2_MS;window.curLv=curLv;window.curLvFor=curLvFor;window.dprog=dprog;window.noteLv=noteLv;window.adjustLv=adjustLv;window.pickTarget=pickTarget;window.showWorkedBunsho=showWorkedBunsho;window.showWorkedGeo=showWorkedGeo;window.qHtml=qHtml;window.startBunsho=startBunsho;window.LV_UP_STREAK=LV_UP_STREAK;window.LV_DOWN_STREAK=LV_DOWN_STREAK;window.LV_MAX=LV_MAX;
 home();
 studyInit();
 if('serviceWorker' in navigator){

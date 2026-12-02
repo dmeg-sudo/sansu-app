@@ -1,5 +1,5 @@
 // 図形問題の 答えを 図の 座標から 別に 計算して たしかめる
-var fs=require('fs');eval(fs.readFileSync(__dirname+'/../kanji.js','utf8')+fs.readFileSync(__dirname+'/../geometry.js','utf8'));
+var fs=require('fs');eval(fs.readFileSync(__dirname+'/../kanji.js','utf8')+fs.readFileSync(__dirname+'/../geometry.js','utf8')+fs.readFileSync(__dirname+'/../problems_v19.js','utf8'));
 function sub(a,b){return [a[0]-b[0],a[1]-b[1]]}function L(v){return Math.hypot(v[0],v[1])}
 function par(a,b,c,d){var u=sub(b,a),v=sub(d,c);return Math.abs(u[0]*v[1]-u[1]*v[0])/L(u)/L(v)<1e-3}
 function perp(a,b,c,d){var u=sub(b,a),v=sub(d,c);return Math.abs(u[0]*v[0]+u[1]*v[1])/L(u)/L(v)<1e-3}
@@ -22,6 +22,7 @@ function chk(c,msg){if(!c)err.push(msg)}
  case 'pgangB':chk(Math.round(angAt(v.ps,1))===v.ans,tag+' '+angAt(v.ps,1));break;
  case 'rhper':var s4=[0,1,2,3].map(function(k){return cm(v.ps[k],v.ps[(k+1)%4])});chk(s4.every(function(x){return x===s4[0]})&&s4[0]*4===v.ans,tag+' '+s4);break;
  case 'prot':chk(v.ans===v.deg,tag);chk(strip(q.steps[1].ch[0]).indexOf(v.base==='r'?'外':'内')>=0,tag+' scale');break;
+ case 'const':chk(q.ans===v.ans,tag);break;
  case 'line':chk(v.given+v.ans===180,tag);break;case 'turn':chk(v.given+v.ans===360,tag);break;
  case 'setsq':chk([30,45,60].indexOf(v.a1)>=0&&[30,45,60].indexOf(v.a2)>=0&&v.ans===v.a1+v.a2,tag);break;
  case 'ndiag':chk(v.n*(v.n-3)/2===v.ans,tag);break;
