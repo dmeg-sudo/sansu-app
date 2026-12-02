@@ -1,5 +1,5 @@
 (function(){
-var APP_VERSION='v20',app=document.getElementById('app'),S={g:null,i:0,step:0,sel:[]};
+var APP_VERSION='v21',app=document.getElementById('app'),S={g:null,i:0,step:0,sel:[]};
 function load(){try{return JSON.parse(localStorage.getItem('mathapp'))||{}}catch(e){return {}}}
 function save(d){try{localStorage.setItem('mathapp',JSON.stringify(d))}catch(e){}}
 var D=load();
@@ -78,7 +78,7 @@ function calcMake(kind){var a,b,ans,op,key,lv=curLv('calc'),g4=S.g==='g4';
   op='÷';key=a+'÷'+b}
  return {a:a,b:b,op:op,ans:ans,key:key,kind:kind}}
 function calcNew(kind){var p=eprog(),q,i=0;do{q=calcMake(kind);i++}while(p.calc[q.key]&&i<50);return q}
-function calcHome(){el('<div class="top">'+eggChip()+'</div><h1>'+T('✏️ {計算|けいさん}（{筆算|ひっさん}）')+'</h1><p style="text-align:center">'+T('{式|しき}を {書|か}いて こたえよう。はじめて できた {式|しき}だけ 🥚が もらえるよ')+'</p><div id="l"></div>');
+function calcHome(){osuCancel();el('<div class="top">'+eggChip()+'</div><h1>'+T('✏️ {計算|けいさん}（{筆算|ひっさん}）')+'</h1><p style="text-align:center">'+T('{式|しき}を {書|か}いて こたえよう。はじめて できた {式|しき}だけ 🥚が もらえるよ')+'</p><div id="l"></div>');
  var l=document.getElementById('l'),kinds=[['add','たし{算|ざん}'],['sub','ひき{算|ざん}'],['mul','かけ{算|ざん}']];
  if(S.g==='g4')kinds.push(['div','わり{算|ざん}']);
  kinds.forEach(function(x){l.appendChild(btn(x[1],'big',function(){S.ck=x[0];S.cq=calcNew(x[0]);calcPlay()}))});
@@ -92,14 +92,14 @@ function calcPlay(){var q=S.cq;S.cmiss=0;
   var raw=document.getElementById('a').value.replace(/[０-９．]/g,function(s){return String.fromCharCode(s.charCodeAt(0)-65248)}).replace(/\s/g,''),v=parseFloat(raw);
   if(Math.abs(v-q.ans)<1e-9){var p=eprog(),first=!p.calc[q.key];if(first)p.calc[q.key]=1;logDone('calc',q.key,S.cmiss||0,'ans',retryOpts());var ev=giveEgg(first);S.retried=0;
    function win(){el('<h1 class="done">'+T('{正解|せいかい}！ 🎉')+'</h1><p style="text-align:center;font-size:40px">'+q.a+' '+q.op+' '+q.b+' = '+q.ans+'</p><div id="eggbox"></div><div id="n"></div>');
-    var n=document.getElementById('n');n.appendChild(btn('つぎの {問題|もんだい}','big',function(){S.cq=calcNew(S.ck);calcPlay()}));n.appendChild(btn('{計算|けいさん}に もどる','',calcHome));n.appendChild(btn('← はじめに もどる','',home));if(ev.got)eggPop(ev);else{var note=document.createElement('p');note.style.textAlign='center';note.innerHTML=T('この {式|しき}は すでに 🥚を もらっているよ');n.insertBefore(note,n.firstChild)}}
+    var n=document.getElementById('n');afterWin(n,function(n){n.appendChild(btn('つぎの {問題|もんだい}','big',function(){S.cq=calcNew(S.ck);calcPlay()}));n.appendChild(btn('{計算|けいさん}に もどる','',calcHome));n.appendChild(btn('← はじめに もどる','',home))});if(ev.got)eggPop(ev);else if(!osuActive()){var note=document.createElement('p');note.style.textAlign='center';note.innerHTML=T('この {式|しき}は すでに 🥚を もらっているよ');n.insertBefore(note,n.firstChild)}}
    if(ev.evolved)showEvolve(ev,win);else win();
   }else{S.cmiss=(S.cmiss||0)+1;logAns('calc',q.key,0,'ans');
    if(S.cmiss>=3){noteLv('calc',0,q.key);
     el('<div class="worked"><p>'+T('いっしょに みてみよう。また あとで やってみよう')+'</p><p class="wa">'+q.a+' '+q.op+' '+q.b+' = '+q.ans+'</p></div><div id="n"></div>',1);
     var n=document.getElementById('n');
     n.appendChild(btn('もういっかい','big',function(){logAns('calc',q.key,0,'retry');S.retried=1;calcPlay()}));
-    n.appendChild(btn('つぎの やさしい {問題|もんだい}','',function(){S.retried=0;S.forceEasy=1;S.cq=calcNew(S.ck);calcPlay()}));n.appendChild(btn('{計算|けいさん}に もどる','',calcHome));return}
+    n.appendChild(btn('つぎの やさしい {問題|もんだい}','',function(){S.retried=0;if(osuActive()){osuAdvance();return}S.forceEasy=1;S.cq=calcNew(S.ck);calcPlay()}));n.appendChild(btn('{計算|けいさん}に もどる','',calcHome));return}
    m.innerHTML=T('だいじょうぶ。{筆算|ひっさん}を もういちど やってみよう')}}));
  app.appendChild(btn('← もどる','',calcHome))}
 
@@ -204,10 +204,11 @@ function paintParentTime(){var box=document.getElementById('ptime'),gs=['g2','g4
 function logsOf(g){var p=prog(g||S.g);if(!p.logs)p.logs=[];return p.logs}
 function logAns(sec,id,ok,step,extra){if(!S.g)return;var rec={t:Date.now(),d:ymd(),hm:hm(),sec:sec,id:String(id),ok:ok?1:0,st:step||''};
  var lv=0;try{lv=curLv(sec)}catch(e){lv=0}if(lv)rec.lv=lv;
- if(extra){if(extra.done)rec.done=1;if(extra.first)rec.first=1;else if(extra.done)rec.first=0;if(typeof extra.miss==='number')rec.miss=extra.miss;if(extra.lv!=null)rec.lv=extra.lv}
+ if(extra){if(extra.done)rec.done=1;if(extra.first)rec.first=1;else if(extra.done)rec.first=0;if(typeof extra.miss==='number')rec.miss=extra.miss;if(extra.lv!=null)rec.lv=extra.lv;if(extra.stg)rec.stg=extra.stg}
  var a=logsOf(S.g);a.push(rec);while(a.length>LOG_CAP)a.shift();save(D);return rec}
 function logDone(sec,id,miss,step,extra){extra=extra||{};var first=extra.first!=null?!!extra.first:(miss||0)===0;
- var rec=logAns(sec,id,1,step||'ans',{done:1,first:first,miss:miss||0});if(!extra.noLv)try{noteLv(sec,first,id)}catch(e){}return rec}
+ var rec=logAns(sec,id,1,step||'ans',{done:1,first:first,miss:miss||0,stg:extra.stg});if(!extra.noLv)try{noteLv(sec,first,id)}catch(e){}
+ if(String(sec).indexOf('eigo')===0)try{eigoMarkDone()}catch(e){}return rec}
 function retryOpts(){return (S.retried||(typeof EG!=='undefined'&&EG.retried))?{first:false,noLv:1}:{}}
 function logPct(ok,n){return n?Math.round(ok/n*100):0}
 function logStats(g){var rows=logsOf(g),i,r,by={},days={},steps={ask:0,need:0,op:0,ans:0},weak={},dayList=[],dt,k,w,doneN=0,doneOk=0;
@@ -223,7 +224,7 @@ function logStats(g){var rows=logsOf(g),i,r,by={},days={},steps={ask:0,need:0,op
  return {rows:rows,by:by,days:days,dayList:dayList,steps:steps,weak:w.slice(0,10),doneN:doneN,doneOk:doneOk}}
 function gradeLab(g){return g==='g4'?'4年生':'2年生'}
 function logText(opt){opt=opt||{};var all=!!opt.all,lim=all?0:(opt.limit||300),out=[],gs=['g2','g4'],gi,g,st,sec,d,pc,i,rows,flat=[],r;
- out.push('かんがえる教室 きろく v20');
+ out.push('かんがえる教室 きろく v21');
  out.push('出力: '+ymd()+' '+hm()+'（端末の時計）');
  out.push('※この記録は iPad の中だけにあります。外部サーバーには送っていません。');
  out.push('');
@@ -233,6 +234,8 @@ function logText(opt){opt=opt||{};var all=!!opt.all,lim=all?0:(opt.limit||300),o
   out.push('  日別の学習時間:');
   out=out.concat(tDaysLines(g));
   out.push('  レベル: 文章題'+curLvFor(g,'bunsho')+'  図形'+curLvFor(g,'geo')+'  計算'+curLvFor(g,'calc')+'  英語'+curLvFor(g,'eigo'));
+  out.push('  つづりの 段階: '+spStageLab(spStageOf(g)).replace(/\{([^|}]+)\|[^}]+\}/g,'$1')+'（'+spStageOf(g)+'）');
+  if(g==='g2')out.push('  きょうの 英語: '+eigoTodayOf(g)+' / '+EIGO_DAY_MAX+'もん');
   if(!st.doneN&&!st.rows.length){out.push('まだ きろくが ありません。');out.push('');continue}
   out.push('完了 '+st.doneN+'問 / 初回正解 '+st.doneOk+'問（初回正答率 '+logPct(st.doneOk,st.doneN)+'%） / 記録 '+st.rows.length+'件');
   for(i=0;i<LOG_SEC.length;i++){sec=LOG_SEC[i];if(!st.by[sec]||(!st.by[sec].n&&!st.by[sec].miss))continue;
@@ -244,11 +247,11 @@ function logText(opt){opt=opt||{};var all=!!opt.all,lim=all?0:(opt.limit||300),o
   if(st.weak.length){out.push('  まちがいの 多い問題:');for(i=0;i<st.weak.length;i++)out.push('    '+(LOG_SEC_LAB[st.weak[i].sec]||st.weak[i].sec).replace(/\{([^|}]+)\|([^}]+)\}/g,'$1')+' '+st.weak[i].id+'  まちがい'+st.weak[i].miss+(st.weak[i].n?'  完了'+st.weak[i].n:''))}
   out.push('')}
  out.push('--- TSV ---');
- out.push(['grade','date','time','section','id','ok','first','miss','step','done','level'].join('\t'));
+ out.push(['grade','date','time','section','id','ok','first','miss','step','done','level','stage'].join('\t'));
  for(gi=0;gi<gs.length;gi++){rows=logsOf(gs[gi]);for(i=0;i<rows.length;i++){r=rows[i];flat.push({g:gs[gi],r:r})}}
  flat.sort(function(a,b){return (a.r.t||0)-(b.r.t||0)});
  if(lim&&flat.length>lim)flat=flat.slice(flat.length-lim);
- for(i=0;i<flat.length;i++){r=flat[i].r;out.push([flat[i].g,r.d||'',r.hm||'',r.sec||'',r.id||'',r.ok?1:0,r.done?(r.first?1:0):'',r.done?(r.miss||0):'',r.st||'',r.done?1:'',r.lv||''].join('\t'))}
+ for(i=0;i<flat.length;i++){r=flat[i].r;out.push([flat[i].g,r.d||'',r.hm||'',r.sec||'',r.id||'',r.ok?1:0,r.done?(r.first?1:0):'',r.done?(r.miss||0):'',r.st||'',r.done?1:'',r.lv||'',r.stg||''].join('\t'))}
  return out.join('\n')}
 function makeLogFile(){var text=logText({all:1}),name='sansu-log-'+ymdCompact()+'.txt',file=null;
  try{file=new File([text],name,{type:'text/plain'})}catch(e){file=null}
@@ -287,6 +290,7 @@ function parentMoney(){var p=eprog(),n=p.eggs||0,yen=yenOf(n),paid=p.paid||0,lef
 function parentLog(){var st=logStats(S.g),c=document.getElementById('pbody'),h='',i,sec,d,pc,cls,lab,worst,mx,sk;
  h+='<p class="holdhint">'+T('{記録|きろく}は この iPad の {中|なか}だけ。外には おくられません。きょうから 記録されます')+'</p>';
  h+=levelBlockHtml(S.g);
+ h+='<div class="logsec"><p><b>'+T('{綴|つづ}りの だんかい')+'</b>　<span class="lvchip">'+T(spStageLab(spStageOf(S.g)))+'</span></p></div>';
  h+='<div class="logsec"><p><b>'+T('初回の {正答率|せいとうりつ}')+'</b>　'+T('完了 '+st.doneN+'問 / 初回 '+st.doneOk+'問（'+logPct(st.doneOk,st.doneN)+'%）')+'</p>';
  if(!st.doneN&&!st.rows.length)h+='<p>'+T('まだ きろくが ありません')+'</p>';
  for(i=0;i<LOG_SEC.length;i++){sec=LOG_SEC[i];if(!st.by[sec]||(!st.by[sec].n&&!st.by[sec].miss))continue;
@@ -320,7 +324,7 @@ function payYen(v){var p=eprog();p.paid=(p.paid||0)+v;if(!p.pays)p.pays=[];p.pay
 var KU={dan:2,mode:'up',slow:false,idx:-1,aud:null,order:[],playing:false};
 function kukuStop(){KU.playing=false;if(KU.aud){try{KU.aud.onended=null;KU.aud.pause();KU.aud.removeAttribute('src');KU.aud.load()}catch(e){}}KU.aud=null}
 function kukuOrder(){var o=[],i,j,t;if(KU.mode==='down')for(i=9;i>=1;i--)o.push(i);else{for(i=1;i<=9;i++)o.push(i);if(KU.mode==='mix'){for(i=8;i>0;i--){j=Math.floor(Math.random()*(i+1));t=o[i];o[i]=o[j];o[j]=t}}}return o}
-function kukuHome(){kukuStop();el('<div class="top">'+eggChip()+'</div><h1>'+T('🎵 {九九|くく}の {歌|うた}')+'</h1><p style="text-align:center">'+T('{聞|き}きたい {段|だん}を えらんでね')+'</p><div class="chips" id="l"></div>');
+function kukuHome(){osuCancel();kukuStop();el('<div class="top">'+eggChip()+'</div><h1>'+T('🎵 {九九|くく}の {歌|うた}')+'</h1><p style="text-align:center">'+T('{聞|き}きたい {段|だん}を えらんでね')+'</p><div class="chips" id="l"></div>');
  var l=document.getElementById('l'),d;for(d=1;d<=9;d++)(function(dd){l.appendChild(btn(dd+'の {段|だん}','big',function(){KU.dan=dd;KU.mode='up';kukuDan()}))})(d);
  app.appendChild(btn('← もどる','',function(){kukuStop();home()}))}
 function kukuLine(n){return KUKU[KU.dan][n-1]}
@@ -354,12 +358,13 @@ function kukuGo(){kukuStop();KU.order=kukuOrder();KU.idx=-1;KU.playing=true;kuku
  function next(){if(!KU.playing)return;KU.idx++;if(KU.idx>=KU.order.length){KU.playing=false;KU.idx=-1;kukuPaint();kukuBtns();return}kukuPaint();kukuPlay('audio/kuku/d'+KU.dan+'-i'+KU.order[KU.idx]+'.mp3',next)}
  kukuPlay('audio/kuku/d'+KU.dan+'-intro.mp3',next)}
 function kukuQuiz(){kukuStop();var o=[1,2,3,4,5,6,7,8,9],i,j,t;for(i=8;i>0;i--){j=Math.floor(Math.random()*(i+1));t=o[i];o[i]=o[j];o[j]=t}KU.qis=o.slice(0,5);KU.qi=0;kukuQ()}
-function kukuQ(){var n=KU.qis[KU.qi],ans=KU.dan*n,ch=[ans],x;KU.qmiss=0;
+function kukuQ(){var n=KU.qis[KU.qi],ans=KU.dan*n,ch=[ans],x,total=KU.qis.length;KU.qmiss=0;
  while(ch.length<3){x=KU.dan*(1+Math.floor(Math.random()*9));if(ch.indexOf(x)<0)ch.push(x)}
- el('<div class="top">'+T('クイズ ')+(KU.qi+1)+' / 5</div><div class="q">'+T(KU.dan+' × '+n+' は {何|なん}？')+'</div><div class="kucur"><div class="kread">'+KU.dan+' × '+n+' = ？</div></div><div id="c"></div><div class="msg" id="m"></div><div id="eggbox"></div>',1);
+ el('<div class="top">'+T('クイズ ')+(KU.qi+1)+' / '+total+'</div><div class="q">'+T(KU.dan+' × '+n+' は {何|なん}？')+'</div><div class="kucur"><div class="kread">'+KU.dan+' × '+n+' = ？</div></div><div id="c"></div><div class="msg" id="m"></div><div id="eggbox"></div>',1);
  var c=document.getElementById('c'),m=document.getElementById('m');
- function nxt(){KU.qi++;setTimeout(KU.qi<5?kukuQ:kukuQend,700)}
- choose(c,m,ch.map(String),String(ans),function(){var p=eprog();if(!p.kuku)p.kuku={};var id=KU.dan+'x'+n,first=!p.kuku[id];if(first)p.kuku[id]=1;logDone('kuku',id,KU.qmiss||0,'ans');var ev=giveEgg(first);if(ev.evolved){showEvolve(ev,nxt);return}if(ev.got)eggPop(ev);nxt()},function(){KU.qmiss=(KU.qmiss||0)+1;logAns('kuku',KU.dan+'x'+n,0,'ans')});
+ function nxt(){KU.qi++;setTimeout(KU.qi<total?kukuQ:kukuQend,700)}
+ function afterK(){if(osuActive()&&total===1){setTimeout(osuAdvance,700);return}nxt()}
+ choose(c,m,ch.map(String),String(ans),function(){var p=eprog();if(!p.kuku)p.kuku={};var id=KU.dan+'x'+n,first=!p.kuku[id];if(first)p.kuku[id]=1;logDone('kuku',id,KU.qmiss||0,'ans');var ev=giveEgg(first);if(ev.evolved){showEvolve(ev,afterK);return}if(ev.got)eggPop(ev);afterK()},function(){KU.qmiss=(KU.qmiss||0)+1;logAns('kuku',KU.dan+'x'+n,0,'ans')});
  app.appendChild(btn('← {歌|うた}に もどる','',function(){kukuStop();kukuDan()}))}
 function kukuQend(){el('<h1 class="done">'+T('よく できたね！')+'</h1><div id="eggbox"></div><div id="n"></div>');
  document.getElementById('n').appendChild(btn('もういちど クイズ','big',kukuQuiz));
@@ -390,13 +395,18 @@ function eigoEgg(id,after){var p=eprog();if(!p.eigo)p.eigo={};var first=!p.eigo[
  if(ev.evolved)showEvolve(ev,go);else go()}
 function eigoDoneMarks(prefix,ids){var p=eprog();if(!p.eigo)p.eigo={};var n=0,i;for(i=0;i<ids.length;i++)if(p.eigo[prefix+ids[i]])n++;return n}
 
-function eigoHome(){EG.gen++;eigoStop();el('<div class="top">'+eggChip()+'</div><h1>'+T('🔤 {英語|えいご}')+'</h1><p style="text-align:center">'+T('アルファベットと フォニックス、{文字|もじ}の つづりを れんしゅうしよう')+'</p><div id="l"></div>');
+function eigoHome(){EG.gen++;eigoStop();osuCancel();var nToday=eigoToday(),cap=S.g==='g2',msg;
+ msg=T('アルファベットと フォニックス、{文字|もじ}の つづりを れんしゅうしよう');
+ if(cap)msg=T('{九九|くく}や {計算|けいさん}の あとに やると いいよ。1日 '+EIGO_DAY_MAX+'もん くらい。');
+ el('<div class="top">'+eggChip()+'</div><h1>'+T('🔤 {英語|えいご}')+'</h1><p style="text-align:center">'+msg+'</p>'+(cap?'<p class="spstage">'+T('きょう ')+nToday+' / '+EIGO_DAY_MAX+T(' もん')+'</p>':'')+(cap&&nToday>=EIGO_DAY_MAX?'<div class="worked"><p>'+T('きょうの {英語|えいご}は ここまで。{九九|くく}や {計算|けいさん}も やってみよう')+'</p></div>':'')+'<div id="l"></div>');
  var l=document.getElementById('l');
- l.appendChild(btn('🔤 アルファベット','big',eigoAbc));
+ if(cap&&nToday>=EIGO_DAY_MAX){l.appendChild(btn('🎵 {九九|くく}の {歌|うた}','big',kukuHome));l.appendChild(btn('✏️ {計算|けいさん}','big',calcHome));l.appendChild(btn('もうすこし {英語|えいご}を やる','',function(){l.innerHTML='';paintEigoHomeBtns(l)}))}
+ else paintEigoHomeBtns(l);
+ app.appendChild(btn('← もどる','',function(){eigoStop();home()}))}
+function paintEigoHomeBtns(l){l.appendChild(btn('🔤 アルファベット','big',eigoAbc));
  l.appendChild(btn('🔊 フォニックス','big',eigoPhHome));
  l.appendChild(btn('🎵 ぼいんの {音|おと}','big',eigoVowStart));
- l.appendChild(btn('🧩 {綴|つづ}り（タイル）','big',eigoSpHome));
- app.appendChild(btn('← もどる','',function(){eigoStop();home()}))}
+ l.appendChild(btn('🧩 {綴|つづ}り（タイル）','big',eigoSpHome))}
 
 function eigoAbc(){EG.gen++;eigoStop();el('<div class="top">'+eggChip()+'</div><h1>'+T('🔤 アルファベット')+'</h1><p style="text-align:center">'+T('{文字|もじ}を タップすると {名前|なまえ}が きこえるよ')+'</p><div class="abcgrid" id="g"></div><div id="n"></div>',1);
  var g=document.getElementById('g');
@@ -561,14 +571,36 @@ function eigoCvcEnd(){eigoStop();el('<h1 class="done">'+T('よく できたね�
  document.getElementById('n').appendChild(btn('もういちど','big',eigoCvcHome));
  document.getElementById('n').appendChild(btn('← もどる','',eigoPhHome))}
 
-function eigoSpHome(){EG.gen++;eigoStop();el('<div class="top">'+eggChip()+'</div><h1>'+T('🧩 {綴|つづ}り')+'</h1><p style="text-align:center">'+T('ことばの {音|おと}を かぞえて、{文字|もじ}タイルを ならべよう。1かい 5ことば')+'</p><div id="l"></div>');
+function eigoSpHome(){EG.gen++;eigoStop();el('<div class="top">'+eggChip()+'</div><h1>'+T('🧩 {綴|つづ}り')+'</h1><p class="spstage">'+T('いまは ')+T(spStageLab(spStage()))+'</p><p style="text-align:center">'+T(spStage()<4?'1つの {音|おと}の {文字|もじ}を えらぼう':'ことばの {音|おと}を かぞえて、{文字|もじ}タイルを ならべよう')+'</p><div id="l"></div>');
  var l=document.getElementById('l');
- l.appendChild(btn('▶︎ はじめる（5ことば）','big',eigoSpStart));
+ l.appendChild(btn('▶︎ はじめる','big',eigoSpStart));
  app.appendChild(btn('← もどる','',eigoHome))}
-function eigoSpStart(){EG.sess=eigoPickWords(5);EG.si=0;eigoSpPlay()}
+function eigoSpStart(){var n=5;if(osuActive())n=1;else if(S.g==='g2')n=Math.max(1,Math.min(5,Math.max(1,EIGO_DAY_MAX-eigoToday())));EG.sess=eigoPickWords(n);EG.si=0;eigoSpPlay()}
 function eigoSpPlay(){eigoStop();if(EG.si>=EG.sess.length){eigoSpEnd();return}
  EG.word=EG.sess[EG.si];EG.dots=0;EG.step=0;EG.slot=0;EG.placed=['','',''];EG.wmiss=0;
- eigoSpCount()}
+ if(spStage()<4)eigoSpStagePlay();else eigoSpCount()}
+function eigoSpStagePlay(){eigoStop();var w=EG.word,st=spStage(),pos=st===1?0:(st===2?2:1),right=w.s[pos],opts=[right],x,prompt,src,vow=['a','e','i','o','u'],pool;
+ prompt=st===1?'さいしょの {音|おと}の {文字|もじ}は どれ？':(st===2?'さいごの {音|おと}の {文字|もじ}は どれ？':'なかの ぼいんは どれ？');
+ src=eigoSrc('snd',right);
+ el('<div class="top">'+eggChip()+' '+(EG.si+1)+' / '+EG.sess.length+'</div><h1>'+T('🧩 {綴|つづ}り')+'</h1><p class="spstage">'+T(spStageLab(st))+'</p><div class="aemoji">'+w.em+'</div><p style="text-align:center" id="pr">'+T(prompt)+'</p><div class="tiles" id="tiles"></div><div id="n"></div><div class="msg" id="m"></div><div id="eggbox"></div>',1);
+ var n=document.getElementById('n'),t=document.getElementById('tiles');
+ n.appendChild(btn('▶︎ {音|おと}を {聞|き}く','big',function(){eigoAud(src)}));
+ n.appendChild(btn('ことばを {聞|き}く','',function(){eigoAud(eigoSrc('w',w.w))}));
+ pool=st===3?vow:null;while(opts.length<2){x=pool?pool[Math.floor(Math.random()*pool.length)]:EIGO_LET[Math.floor(Math.random()*26)].l;if(opts.indexOf(x)<0)opts.push(x)}
+ shuf(opts).forEach(function(o){var b=btn(o,'tile',function(){var m=document.getElementById('m'),lab=['','A','B','C'][st];
+  if(o===right){b.className='btn tile ok';m.innerHTML=T('そうだね！');
+   logDone('eigo-sp',w.w,EG.wmiss||0,'st'+lab,{stg:lab,first:(EG.wmiss||0)===0&&!EG.retried,noLv:!!EG.retried});
+   noteSp((EG.wmiss||0)===0&&!EG.retried);
+   eigoEgg('en-sp-'+lab+'-'+w.w,function(){EG.retried=0;if(osuActive()){afterWin(n,function(){});return}n.innerHTML='';n.appendChild(btn(EG.si+1<EG.sess.length?'つぎの ことば':'おわり','big',function(){EG.si++;eigoSpPlay()}))})}
+  else{b.className='btn tile ng';EG.wmiss=(EG.wmiss||0)+1;logAns('eigo-sp',w.w,0,'st'+lab,{stg:lab});
+   if(EG.wmiss>=2){noteSp(false);m.innerHTML=T('こたえは 「'+right+'」 だよ');eigoAud(src);
+    var okb=t.querySelector('[data-letter="'+right+'"]');if(okb)okb.className='btn tile ok';
+    n.appendChild(btn('もういっかい','big',function(){logAns('eigo-sp',w.w,0,'retry');EG.retried=1;eigoSpPlay()}));
+    n.appendChild(btn('つぎへ','',function(){if(osuActive()){osuAdvance();return}EG.retried=0;EG.si++;eigoSpPlay()}));return}
+   m.innerHTML=T('だいじょうぶ。もういちど {聞|き}いてみよう');eigoAud(src)}});
+  b.setAttribute('data-letter',o);t.appendChild(b)});
+ app.appendChild(btn('← もどる','',function(){eigoStop();osuCancel();eigoSpHome()}));
+ eigoAud(eigoSrc('w',w.w));eigoLater(function(){eigoAud(src)},900)}
 function eigoSpCount(){eigoStop();var w=EG.word;
  el('<div class="top">'+eggChip()+' '+(EG.si+1)+' / '+EG.sess.length+'</div><h1>'+T('🧩 {綴|つづ}り')+'</h1><div class="aemoji" id="pic">'+w.em+'</div><p style="text-align:center">'+T('いくつの {音|おと}？ タップするたびに 1つの {音|おと}が きこえるよ')+'</p><div class="dots" id="dots"></div><div id="n"></div><div class="msg" id="m"></div>',1);
  eigoSpDots();
@@ -619,15 +651,96 @@ function eigoSpSlotPaint(){var w=EG.word,s=document.getElementById('slots'),t=do
 function eigoSpWin(){var w=EG.word;eigoSpSlotPaint();
  eigoAud(eigoSrc('w',w.w));
  var pr=document.getElementById('pr');if(pr)pr.innerHTML=T('できた！')+' '+w.w.toUpperCase()+' '+w.w;
- logDone('eigo-sp',w.w,EG.wmiss||0,'tile',retryOpts());eigoEgg('en-sp-'+w.w,function(){EG.retried=0;
+ var ro=retryOpts();ro.stg='D';logDone('eigo-sp',w.w,EG.wmiss||0,'tile',ro);noteSp((EG.wmiss||0)===0&&!EG.retried);eigoEgg('en-sp-'+w.w,function(){EG.retried=0;
   var n=document.getElementById('n');n.innerHTML='';
+  if(osuActive()){afterWin(n,function(){});return}
   n.appendChild(btn(EG.si+1<EG.sess.length?'つぎの ことば':'おわり','big',function(){EG.si++;eigoSpPlay()}))})}
-function eigoSpEnd(){eigoStop();el('<h1 class="done">'+T('よく できたね！')+'</h1><p style="text-align:center">'+T('5ことば できたよ')+'</p><div id="eggbox"></div><div id="n"></div>');
+function eigoSpEnd(){eigoStop();el('<h1 class="done">'+T('よく できたね！')+'</h1><p style="text-align:center">'+T(EG.sess&&EG.sess.length===1?'できたよ':(EG.sess?EG.sess.length:'')+'ことば できたよ')+'</p><div id="eggbox"></div><div id="n"></div>');
  document.getElementById('n').appendChild(btn('もういちど','big',eigoSpHome));
  document.getElementById('n').appendChild(btn('← もどる','',eigoHome))}
 
 
-function home(){
+// ---- v21: つづり段階・きょうの英語・おすすめ・まんがヒント ----
+var SP_MAX=4,SP_UP_STREAK=3,SP_DOWN_STREAK=2,EIGO_DAY_MAX=5;
+function spStageOf(g){var p=prog(g||S.g);if(!p.spst)p.spst=1;if(p.spst<1)p.spst=1;if(p.spst>SP_MAX)p.spst=SP_MAX;return p.spst}
+function spStage(){return spStageOf(S.g)}
+function spStageLab(n){return ['','A はじめの {音|おと}','B おわりの {音|おと}','C なかの ぼいん','D ぜんぶの {文字|もじ}'][n]||''}
+function noteSp(ok){var p=eprog(),i,okrow=0,missrow=0;if(!p.sphist)p.sphist=[];if(!p.spst)p.spst=1;
+ p.sphist.push(ok?1:0);while(p.sphist.length>12)p.sphist.shift();
+ for(i=p.sphist.length-1;i>=0;i--){if(p.sphist[i]){if(missrow===0)okrow++;else break}else{if(okrow===0)missrow++;else break}}
+ if(okrow>=SP_UP_STREAK&&p.spst<SP_MAX)p.spst++;
+ if(missrow>=SP_DOWN_STREAK&&p.spst>1)p.spst--;
+ save(D);return p.spst}
+function eigoTodayOf(g){var p=prog(g||S.g),today=ymd(),n=0,i,r,logs;
+ if(p.eday===today&&typeof p.en==='number')return p.en;
+ logs=p.logs||[];for(i=0;i<logs.length;i++){r=logs[i];if(r.d===today&&r.done&&String(r.sec).indexOf('eigo')===0)n++}
+ return n}
+function eigoToday(){return eigoTodayOf(S.g)}
+function eigoMarkDone(){var p=eprog(),today=ymd();if(p.eday!==today){p.eday=today;p.en=0}p.en=(p.en||0)+1;save(D)}
+function osuActive(){return !!(S.osu&&S.osu.on)}
+function osuCancel(){if(S.osu)S.osu.on=0}
+function afterWin(n,fill){if(osuActive()){n.appendChild(btn('つぎへ（おすすめ）','big',osuAdvance));n.appendChild(btn('おすすめを おわる','',function(){osuCancel();home()}));return}fill(n)}
+function buildOsu(g){g=g||S.g;var list=[],p=prog(g),ps=PROBLEMS[g],geos=GEO[g],i,easyB=[],easyG=[],en;
+ for(i=0;i<ps.length;i++)if((ps[i].lv||2)===1&&!p.done[i])easyB.push(i);
+ if(!easyB.length)for(i=0;i<ps.length;i++)if((ps[i].lv||2)===1)easyB.push(i);
+ if(!easyB.length)for(i=0;i<ps.length;i++)if(!p.done[i])easyB.push(i);
+ easyB=shuf(easyB);
+ for(i=0;i<geos.length;i++)if((geos[i].lv||2)===1&&!(p.geo&&p.geo[i]))easyG.push(i);
+ if(!easyG.length)for(i=0;i<geos.length;i++)if((geos[i].lv||2)<=1)easyG.push(i);
+ easyG=shuf(easyG);
+ en=eigoTodayOf(g);
+ list.push({kind:'kuku'});list.push({kind:'calc',ck:'add'});
+ if(easyB[0]!=null)list.push({kind:'bunsho',i:easyB[0]});
+ if(easyB[1]!=null)list.push({kind:'bunsho',i:easyB[1]});
+ if(g==='g4'&&easyB[2]!=null)list.push({kind:'bunsho',i:easyB[2]});
+ if(g==='g4'&&easyG[0]!=null)list.push({kind:'geo',i:easyG[0]});
+ if(g!=='g2'||en<EIGO_DAY_MAX)list.push({kind:'eigo'});
+ if(g==='g2'&&en+1<EIGO_DAY_MAX)list.push({kind:'eigo'});
+ list.push({kind:'calc',ck:g==='g4'?'mul':'add'});
+ list.push({kind:'kuku'});
+ return list.slice(0,8)}
+function osuStart(){S.osu={on:1,list:buildOsu(S.g),idx:0,day:ymd()};logAns('osusume',ymd(),1,'start');osuPlay()}
+function osuPlay(){var it,dan,n;if(!osuActive())return;if(S.osu.idx>=S.osu.list.length){osuEnd();return}
+ it=S.osu.list[S.osu.idx];
+ if(it.kind==='bunsho')startBunsho(it.i);
+ else if(it.kind==='geo')gstart(it.i);
+ else if(it.kind==='calc'){S.ck=it.ck||'add';S.cq=calcNew(S.ck);calcPlay()}
+ else if(it.kind==='eigo'){EG.sess=eigoPickWords(1);EG.si=0;eigoSpPlay()}
+ else{dan=S.g==='g2'?2+Math.floor(Math.random()*4):2+Math.floor(Math.random()*8);if(dan<2)dan=2;if(dan>9)dan=9;KU.dan=dan;n=1+Math.floor(Math.random()*9);KU.qis=[n];KU.qi=0;kukuQ()}}
+function osuAdvance(){if(!S.osu)return;S.osu.idx++;if(S.osu.idx>=S.osu.list.length){osuEnd();return}osuPlay()}
+function osuEnd(){var p=eprog();if(S.osu)S.osu.on=0;p.osuday=ymd();p.osudone=1;save(D);logAns('osusume',ymd(),1,'done',{done:1,first:1,miss:0});
+ el('<h1 class="done">'+T('きょうの おすすめ できたね！ 🎉')+'</h1><p style="text-align:center;font-size:28px">'+T('よく がんばったね。えらすぎ！')+'</p><div id="eggbox"></div><div id="n"></div>');
+ document.getElementById('n').appendChild(btn('はじめに もどる','big',home));
+ document.getElementById('n').appendChild(btn('🦖 {恐竜|きょうりゅう}ずかん','',zukan))}
+function osuCardHtml(){var p=eprog(),done=p.osuday===ymd()&&p.osudone,h='<div class="osucard" id="osucard">';
+ h+='<h3>'+T('☀️ きょうの おすすめ')+'</h3>';
+ if(S.g==='g2')h+='<p>'+T('得意な {九九|くく}と {計算|けいさん}から はじめて、短い {文章|ぶんしょう}{題|だい}と {英語|えいご}を 少し、さいごは また 得意な もんだい。6〜8もん。')+'</p>';
+ else h+='<p>'+T('得意な もんだいから はじめて、{文章|ぶんしょう}{題|だい}と {図形|ずけい}、{綴|つづ}りを 少し、さいごは また 得意な もんだい。6〜8もん。')+'</p>';
+ if(done)h+='<p class="holdhint">'+T('きょうは やったよ。もういちど やることも できるよ')+'</p>';
+ h+='</div>';return h}
+function osuBindCard(){var box=document.getElementById('osucard');if(!box)return;
+ box.appendChild(btn(eprog().osuday===ymd()&&eprog().osudone?'もういちど はじめる':'▶︎ はじめる','big',osuStart))}
+
+function mangaStrip(s){return String(s||'').replace(/\{([^|}]+)\|[^}]+\}/g,'$1').replace(/\s+/g,'')}
+function mangaHintScore(t,ans){if(!t||!ans)return 0;if(t.indexOf(ans)>=0)return 1000+ans.length;var best=0,len,i;for(len=ans.length;len>=3;len--){for(i=0;i<=ans.length-len;i++){if(t.indexOf(ans.slice(i,i+len))>=0)return len}}return 0}
+function mangaFindHint(ep,q){if(q.hint)return q.hint;var ans=mangaStrip(q.ch&&q.ch[0]||''),pg,k,t,i,j,u,sc,best=null,bestSc=0,pages=ep.pages||[];
+ if(!ans)return null;
+ for(i=0;i<pages.length;i++){pg=pages[i];for(j=0;j<(pg.k||[]).length;j++){k=pg.k[j];for(u=0;u<(k.it||[]).length;u++){t=mangaStrip(k.it[u].s);sc=mangaHintScore(t,ans);if(sc>bestSc){bestSc=sc;best={pi:i,ki:j,it:u,s:k.it[u].s}}}}}
+ return best}
+function mangaHintHtml(ep,q){var h=mangaFindHint(ep,q),pg,k,src='';
+ if(!h)return '<div class="mhint"><p>'+T('まんがを もういちど よんでみよう')+'</p></div>';
+ pg=ep.pages[h.pi];k=pg.k[h.ki];if(k&&k.img)src='img/'+ep.id+'/'+k.img+'.webp';
+ return '<div class="mhint"><p class="holdhint">'+T('この こまを みてみよう')+'</p>'+(src?'<img src="'+src+'" alt="">':'')+'<p class="hs"><span class="qem">'+T(h.s)+'</span></p></div>'}
+function showMangaAnswer(q){var e=S.ep;
+ el('<div class="top"><span>'+T('クイズ ')+(S.qi+1)+' / '+e.quiz.length+'</span></div><div class="q">'+T(q.q)+'</div>'+
+  '<div class="worked"><p>'+T('いっしょに みてみよう。また あとで やってみよう')+'</p><p class="wa">'+T(q.ch[0])+'</p></div><div id="n"></div>',1);
+ var n=document.getElementById('n');
+ n.appendChild(btn('もういっかい','big',function(){logAns('manga',e.id+'-q'+(S.qi+1),0,'retry');S.retried=1;S.qs=0;S.qmiss=0;quiz()}));
+ n.appendChild(btn('つぎへ','',function(){S.retried=0;S.qs=0;S.qmiss=0;S.qi++;if(S.qi<e.quiz.length)quiz();else fin()}));
+ n.appendChild(btn('📖 まんがを もういちど {読|よ}む','',function(){S.pi=0;panel()}))}
+
+
+function home(){osuCancel();
  el('<h1>'+T('かんがえる {教室|きょうしつ}')+'</h1><p style="text-align:center">'+T('だれが やるかな？')+'</p><div class="chips" id="who"></div><div id="menu"></div><div class="ver">'+APP_VERSION+'</div>');
  var w=document.getElementById('who');
  [['g2','2{年生|ねんせい}'],['g4','4{年生|ねんせい}']].forEach(function(x){
@@ -635,7 +748,8 @@ function home(){
  var m=document.getElementById('menu');
  if(!S.g){m.innerHTML='<p style="text-align:center">'+T('{上|うえ}の ボタンを おしてね')+'</p>';return}
  var p=prog(S.g);
- m.innerHTML=eggBarHtml()+timeChipHtml()+'<h2>'+T('🔢 {算数|さんすう}')+'</h2>';
+ m.innerHTML=eggBarHtml()+timeChipHtml()+osuCardHtml()+'<h2>'+T('🔢 {算数|さんすう}')+'</h2>';
+ osuBindCard();
  m.appendChild(btn('{文章|ぶんしょう}{問題|もんだい}  ⭐'+p.stars,'big',list));
  m.appendChild(btn('✏️ {計算|けいさん}（{筆算|ひっさん}）','big',calcHome));
  m.appendChild(btn('📐 {図形|ずけい}  ⭐'+gprog().gstars,'big',glist));
@@ -647,7 +761,7 @@ function home(){
  var hold=btn('👪 おうちの{人|ひと}へ（おこづかい）','hold','');holdGate(hold,allowance);m.appendChild(hold);
  var hint=document.createElement('p');hint.className='holdhint';hint.innerHTML=T('おうちの 人だけ：ボタンを 3びょう ながおし');m.appendChild(hint);
 }
-function list(){
+function list(){osuCancel();
  var p=prog(S.g),ps=PROBLEMS[S.g];
  el('<div class="top"><span>⭐ '+p.stars+'</span>'+eggChip()+'</div><h1>'+T('{問題|もんだい}を {選|えら}ぼう')+'</h1><div class="chips" id="l"></div>');
  var l=document.getElementById('l');
@@ -721,7 +835,7 @@ function showWorkedBunsho(){var q=PROBLEMS[S.g][S.i],unit=T(q.unit||''),ans=q.at
   '<p class="wa">'+T('④ {答|こた}え：')+' '+ans+' '+unit+'</p></div><div id="n"></div>',1);
  var n=document.getElementById('n');
  n.appendChild(btn('もういっかい','big',retryBunsho));
- n.appendChild(btn('つぎの やさしい {問題|もんだい}','',function(){S.retried=0;S.forceEasy=1;pick()}));
+ n.appendChild(btn('つぎの やさしい {問題|もんだい}','',function(){S.retried=0;if(osuActive()){osuAdvance();return}S.forceEasy=1;pick()}));
  n.appendChild(btn('{問題|もんだい} いちらん','',list))}
 function showWorkedGeo(){var q=GEO[S.g][S.gi],ans=q.at!=null?q.at:q.ans,unit='';
  if(q.steps){var last=q.steps[q.steps.length-1];if(last&&last.unit)unit=T(last.unit);if(last&&last.ans!=null&&ans==null)ans=last.ans}
@@ -732,7 +846,7 @@ function showWorkedGeo(){var q=GEO[S.g][S.gi],ans=q.at!=null?q.at:q.ans,unit='';
   '<p class="wa">'+T('{答|こた}え：')+' '+(typeof ans==='string'?T(ans):ans)+' '+unit+'</p></div><div id="n"></div>',1);
  var n=document.getElementById('n');
  n.appendChild(btn('もういっかい','big',retryGeo));
- n.appendChild(btn('つぎの やさしい {問題|もんだい}','',function(){S.retried=0;S.forceEasy=1;gpick()}));
+ n.appendChild(btn('つぎの やさしい {問題|もんだい}','',function(){S.retried=0;if(osuActive()){osuAdvance();return}S.forceEasy=1;gpick()}));
  n.appendChild(btn('{問題|もんだい} いちらん','',glist))}
 function retryGeo(){logAns('geo',S.gi+1,0,'retry');S.retried=1;S.gs=0;S.gmiss=0;S.gov='';S.glab='';gplay()}
 
@@ -778,8 +892,7 @@ function play(){
     function win(){
      el('<h1 class="done">'+T('{正解|せいかい}！ 🎉')+'</h1><p style="text-align:center;font-size:48px">'+'⭐'.repeat(st)+'</p><p style="text-align:center">'+(q.at||q.ans)+' '+T(q.unit)+'</p><div id="eggbox"></div><div id="n"></div>');
      var n=document.getElementById('n');
-     n.appendChild(btn('🎲 おまかせで つぎへ','big',pick));
-     n.appendChild(btn('{問題|もんだい} いちらん','',list));
+     afterWin(n,function(n){n.appendChild(btn('🎲 おまかせで つぎへ','big',pick));n.appendChild(btn('{問題|もんだい} いちらん','',list))});
      if(ev.got)eggPop(ev)}
     if(ev.evolved)showEvolve(ev,win);else win();
    }else{S.ansMiss=(S.ansMiss||0)+1;if(afterMiss('ans'))return;
@@ -790,7 +903,7 @@ function play(){
 }
 // ---- 図形 ----
 function gprog(){var p=prog(S.g);if(!p.geo)p.geo={};if(!p.gstars)p.gstars=0;return p}
-function glist(){
+function glist(){osuCancel();
  var p=gprog(),ps=GEO[S.g];
  el('<div class="top"><span>⭐ '+p.gstars+'</span>'+eggChip()+'</div><h1>'+T('📐 {図形|ずけい}')+'</h1><div class="chips" id="l"></div>');
  var l=document.getElementById('l');
@@ -842,14 +955,12 @@ function gdone(){
  function win(){
   el('<h1 class="done">'+T('{正解|せいかい}！ 🎉')+'</h1><p style="text-align:center;font-size:48px">'+'⭐'.repeat(st)+'</p><div id="eggbox"></div><div id="n"></div>');
   var n=document.getElementById('n');
-  if(S.gi+1<GEO[S.g].length)n.appendChild(btn('つぎの {問題|もんだい}','big',function(){gstart(S.gi+1)}));
-  n.appendChild(btn('🎲 おまかせで つぎへ','',gpick));
-  n.appendChild(btn('{問題|もんだい} いちらん','',glist));
+  afterWin(n,function(n){if(S.gi+1<GEO[S.g].length)n.appendChild(btn('つぎの {問題|もんだい}','big',function(){gstart(S.gi+1)}));n.appendChild(btn('🎲 おまかせで つぎへ','',gpick));n.appendChild(btn('{問題|もんだい} いちらん','',glist))});
   if(ev.got)eggPop(ev)}
  if(ev.evolved)showEvolve(ev,win);else win();
 }
 // ---- まんが ----
-function eps(){
+function eps(){osuCancel();
  var p=prog(S.g);
  el('<h1>'+T(S.tp.icon+' '+S.tp.title)+'</h1><div id="l"></div>');
  var l=document.getElementById('l');
@@ -929,16 +1040,22 @@ function panel(){
 function quiz(){
  var e=S.ep,q=e.quiz[S.qi];
  el('<div class="top"><span>'+T('クイズ ')+(S.qi+1)+' / '+e.quiz.length+'</span></div>'+
-  '<div class="q">'+T(q.q)+'</div><div class="step">'+T(S.qs===0?'① {何|なに}を きかれている？':'② {答|こた}えを {選|えら}ぼう（まんがに {書|か}いて あったよ）')+'</div><div id="c"></div><div class="msg" id="m"></div>',1);
- var c=document.getElementById('c'),m=document.getElementById('m');
+  '<div class="q">'+T(q.q)+'</div><div class="step">'+T(S.qs===0?'① {何|なに}を きかれている？':'② {答|こた}えを {選|えら}ぼう（まんがに {書|か}いて あったよ）')+'</div><div id="c"></div><div id="mh"></div><div class="msg" id="m"></div>',1);
+ var c=document.getElementById('c'),m=document.getElementById('m'),mh=document.getElementById('mh');
  function next(){
   if(S.qs===0){S.qs=1;setTimeout(quiz,700);return}
   if(S.qmiss===0)S.qok++;
   logDone('manga',S.ep.id+'-q'+(S.qi+1),S.qmiss,'ans');
-  S.qs=0;S.qmiss=0;S.qi++;
+  S.qs=0;S.qmiss=0;S.retried=0;S.qi++;
   setTimeout(S.qi<e.quiz.length?quiz:fin,700)}
  var arr=S.qs===0?q.ask:q.ch;
- choose(c,m,arr,arr[0],next,function(){if(S.qs===1)S.qmiss++;logAns('manga',S.ep.id+'-q'+(S.qi+1),0,S.qs===0?'ask':'ans')});
+ if(S.qs===0){choose(c,m,arr,arr[0],next,function(){logAns('manga',S.ep.id+'-q'+(S.qi+1),0,'ask')})}
+ else{shuf(arr).forEach(function(t){var b=btn(t,'',function(){
+  if(t===arr[0]){b.className='btn ok';m.innerHTML=T('そうだね！ よく {読|よ}めたね 👍');next()}
+  else{b.className='btn ng';S.qmiss=(S.qmiss||0)+1;logAns('manga',S.ep.id+'-q'+(S.qi+1),0,'ans');
+   if(S.qmiss>=2){showMangaAnswer(q);return}
+   if(mh)mh.innerHTML=mangaHintHtml(e,q);
+   m.innerHTML=T('だいじょうぶ。この こまを みてみよう')}});c.appendChild(b)})}
  app.appendChild(btn('📖 まんがを もういちど {読|よ}む','',function(){S.pi=0;panel()}));
 }
 function fin(){
@@ -987,7 +1104,7 @@ function pad(c){
  var gb=btn('▦ マス{目|め}','sel',function(){grid=!grid;gb.className='btn '+(grid?'sel':'');bg()});cc.appendChild(gb);
 size();bg();window.addEventListener('resize',size,false);
 }
-window.S=S;window.pick=pick;window.play=play;window.prog=prog;window.gpick=gpick;window.gstart=gstart;window.gprog=gprog;window.calcPlay=calcPlay;window.calcMake=calcMake;window.calcNew=calcNew;window.home=home;window.yenOf=yenOf;window.yenGain=yenGain;window.YEN_A=YEN_A;window.YEN_K=YEN_K;window.EG=EG;window.eigoHome=eigoHome;window.eigoStop=eigoStop;window.eigoQuizStart=eigoQuizStart;window.eigoQuiz=eigoQuiz;window.eigoVowStart=eigoVowStart;window.eigoPickWords=eigoPickWords;window.logText=logText;window.makeLogFile=makeLogFile;window.logAns=logAns;window.logDone=logDone;window.parentHome=parentHome;window.shareLog=shareLog;window.copyLog=copyLog;window.tprog=tprog;window.tMin=tMin;window.setTlim=setTlim;window.setStudy=setStudy;window.studyFlush=studyFlush;window.maybeNag=maybeNag;window.showBreak=showBreak;window.hideBreak=hideBreak;window.TX=TX;window.IDLE_MS=IDLE_MS;window.NAG2_MS=NAG2_MS;window.curLv=curLv;window.curLvFor=curLvFor;window.dprog=dprog;window.noteLv=noteLv;window.adjustLv=adjustLv;window.pickTarget=pickTarget;window.showWorkedBunsho=showWorkedBunsho;window.showWorkedGeo=showWorkedGeo;window.qHtml=qHtml;window.startBunsho=startBunsho;window.retryBunsho=retryBunsho;window.retryGeo=retryGeo;window.LV_UP_STREAK=LV_UP_STREAK;window.LV_DOWN_STREAK=LV_DOWN_STREAK;window.LV_MAX=LV_MAX;
+window.S=S;window.pick=pick;window.play=play;window.prog=prog;window.gpick=gpick;window.gstart=gstart;window.gprog=gprog;window.calcPlay=calcPlay;window.calcMake=calcMake;window.calcNew=calcNew;window.home=home;window.yenOf=yenOf;window.yenGain=yenGain;window.YEN_A=YEN_A;window.YEN_K=YEN_K;window.EG=EG;window.eigoHome=eigoHome;window.eigoStop=eigoStop;window.eigoQuizStart=eigoQuizStart;window.eigoQuiz=eigoQuiz;window.eigoVowStart=eigoVowStart;window.eigoPickWords=eigoPickWords;window.logText=logText;window.makeLogFile=makeLogFile;window.logAns=logAns;window.logDone=logDone;window.parentHome=parentHome;window.shareLog=shareLog;window.copyLog=copyLog;window.tprog=tprog;window.tMin=tMin;window.setTlim=setTlim;window.setStudy=setStudy;window.studyFlush=studyFlush;window.maybeNag=maybeNag;window.showBreak=showBreak;window.hideBreak=hideBreak;window.TX=TX;window.IDLE_MS=IDLE_MS;window.NAG2_MS=NAG2_MS;window.curLv=curLv;window.curLvFor=curLvFor;window.dprog=dprog;window.noteLv=noteLv;window.adjustLv=adjustLv;window.pickTarget=pickTarget;window.showWorkedBunsho=showWorkedBunsho;window.showWorkedGeo=showWorkedGeo;window.qHtml=qHtml;window.startBunsho=startBunsho;window.retryBunsho=retryBunsho;window.retryGeo=retryGeo;window.spStage=spStage;window.spStageOf=spStageOf;window.spStageLab=spStageLab;window.noteSp=noteSp;window.eigoToday=eigoToday;window.eigoTodayOf=eigoTodayOf;window.eigoMarkDone=eigoMarkDone;window.EIGO_DAY_MAX=EIGO_DAY_MAX;window.buildOsu=buildOsu;window.osuStart=osuStart;window.osuPlay=osuPlay;window.osuAdvance=osuAdvance;window.osuActive=osuActive;window.osuCancel=osuCancel;window.afterWin=afterWin;window.mangaFindHint=mangaFindHint;window.mangaHintHtml=mangaHintHtml;window.quiz=quiz;window.showMangaAnswer=showMangaAnswer;window.eigoSpStagePlay=eigoSpStagePlay;window.eigoSpStart=eigoSpStart;window.eigoSpPlay=eigoSpPlay;window.kukuQ=kukuQ;window.LV_UP_STREAK=LV_UP_STREAK;window.LV_DOWN_STREAK=LV_DOWN_STREAK;window.LV_MAX=LV_MAX;
 home();
 studyInit();
 if('serviceWorker' in navigator){
