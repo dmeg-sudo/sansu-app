@@ -1,5 +1,5 @@
 (function(){
-var APP_VERSION='v21',app=document.getElementById('app'),S={g:null,i:0,step:0,sel:[]};
+var APP_VERSION='v22',app=document.getElementById('app'),S={g:null,i:0,step:0,sel:[]};
 function load(){try{return JSON.parse(localStorage.getItem('mathapp'))||{}}catch(e){return {}}}
 function save(d){try{localStorage.setItem('mathapp',JSON.stringify(d))}catch(e){}}
 var D=load();
@@ -117,8 +117,8 @@ function yenTable(){var ns=[10,50,100,200],h='<table class="yentab">',i;
 
 // ---- 正答きろく（端末の中だけ。外には 送らない）----
 var LOG_CAP=3000;
-var LOG_SEC=['bunsho','calc','geo','manga','kuku','eigo-name','eigo-snd','eigo-match','eigo-cvc','eigo-sp','eigo-vow'];
-var LOG_SEC_LAB={bunsho:'{文章|ぶんしょう}{題|だい}',calc:'{計算|けいさん}',geo:'{図形|ずけい}',manga:'まんが',kuku:'{九九|くく}','eigo-name':'えいご・なまえ','eigo-snd':'えいご・おと','eigo-match':'えいご・おおもじ','eigo-cvc':'えいご・つなげる','eigo-sp':'えいご・つづり','eigo-vow':'えいご・ぼいん'};
+var LOG_SEC=['bunsho','calc','geo','manga','kuku','eigo-name','eigo-snd','eigo-match','eigo-cvc','eigo-sp','eigo-vow','kotoba-kumi','kotoba-dare','kotoba-jun'];
+var LOG_SEC_LAB={bunsho:'{文章|ぶんしょう}{題|だい}',calc:'{計算|けいさん}',geo:'{図形|ずけい}',manga:'まんが',kuku:'{九九|くく}','eigo-name':'えいご・なまえ','eigo-snd':'えいご・おと','eigo-match':'えいご・おおもじ','eigo-cvc':'えいご・つなげる','eigo-sp':'えいご・つづり','eigo-vow':'えいご・ぼいん','kotoba-kumi':'ことば・くみたて','kotoba-dare':'ことば・だれ','kotoba-jun':'ことば・じゅんばん'};
 var LOG_STEP_LAB={ask:'① {何|なに}を きかれている',need:'② {使|つか}う {数|かず}',op:'③ {式|しき}',ans:'④ {答|こた}え',num:'{数|かず}を {入|い}れる',choice:'{選|えら}ぶ',pic:'えを {選|えら}ぶ',tile:'タイル',count:'{音|おと}の {数|かず}'};
 function pad2(n){return n<10?'0'+n:''+n}
 function ymd(d){d=d||new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
@@ -224,7 +224,7 @@ function logStats(g){var rows=logsOf(g),i,r,by={},days={},steps={ask:0,need:0,op
  return {rows:rows,by:by,days:days,dayList:dayList,steps:steps,weak:w.slice(0,10),doneN:doneN,doneOk:doneOk}}
 function gradeLab(g){return g==='g4'?'4年生':'2年生'}
 function logText(opt){opt=opt||{};var all=!!opt.all,lim=all?0:(opt.limit||300),out=[],gs=['g2','g4'],gi,g,st,sec,d,pc,i,rows,flat=[],r;
- out.push('かんがえる教室 きろく v21');
+ out.push('かんがえる教室 きろく v22');
  out.push('出力: '+ymd()+' '+hm()+'（端末の時計）');
  out.push('※この記録は iPad の中だけにあります。外部サーバーには送っていません。');
  out.push('');
@@ -277,8 +277,9 @@ function parentHome(tab){S.ptab=tab||S.ptab||'money';
  var tabs=document.getElementById('ptabs');
  tabs.appendChild(btn('💴 おこづかい',S.ptab==='money'?'sel':'',function(){parentHome('money')}));
  tabs.appendChild(btn('📊 きろく',S.ptab==='log'?'sel':'',function(){parentHome('log')}));
+ tabs.appendChild(btn('🗣️ ことばの コツ',S.ptab==='tips'?'sel':'',function(){parentHome('tips')}));
  paintParentTime();
- if(S.ptab==='log')parentLog();else parentMoney();
+ if(S.ptab==='log')parentLog();else if(S.ptab==='tips')document.getElementById('pbody').innerHTML=ktTipsHtml();else parentMoney();
  app.appendChild(btn('← もどる','',home))}
 function parentMoney(){var p=eprog(),n=p.eggs||0,yen=yenOf(n),paid=p.paid||0,left=Math.max(0,yen-paid),c=document.getElementById('pbody');
  c.innerHTML=eggBarHtml()+'<div class="allow"><p>'+T('たまご '+n+'こ ＝ ')+'<b>'+T(yen+'{円|えん}')+'</b></p><p>'+T('わたした {分|ぶん}：')+'<b>'+T(paid+'{円|えん}')+'</b></p><p class="left">'+T('まだ わたしていない {分|ぶん}：')+'<b>'+T(left+'{円|えん}')+'</b></p><p class="holdhint">'+T('たまごの {数|かず}は へりません')+'</p><p class="holdhint">'+T('たまごが ふえるほど 1こあたりの {金額|きんがく}は へっていきます')+'</p>'+yenTable()+'</div><p style="text-align:center">'+T('{今|いま} {渡|わた}した {金額|きんがく}')+'</p><div class="chips" id="l"></div><div id="c"></div>';
@@ -694,11 +695,125 @@ function buildOsu(g){g=g||S.g;var list=[],p=prog(g),ps=PROBLEMS[g],geos=GEO[g],i
  if(easyB[1]!=null)list.push({kind:'bunsho',i:easyB[1]});
  if(g==='g4'&&easyB[2]!=null)list.push({kind:'bunsho',i:easyB[2]});
  if(g==='g4'&&easyG[0]!=null)list.push({kind:'geo',i:easyG[0]});
+ var kt=ktOsuDay();
+ if(kt&&g==='g4'&&list.length>=5&&list[4].kind==='bunsho')list.splice(4,1);
  if(g!=='g2'||en<EIGO_DAY_MAX)list.push({kind:'eigo'});
- if(g==='g2'&&en+1<EIGO_DAY_MAX)list.push({kind:'eigo'});
+ if(g==='g2'&&en+1<EIGO_DAY_MAX&&!kt)list.push({kind:'eigo'});
+ if(kt)list.push({kind:'kotoba'});
  list.push({kind:'calc',ck:g==='g4'?'mul':'add'});
  list.push({kind:'kuku'});
  return list.slice(0,8)}
+// ===== v22 ことば =====
+var KT_SLOT={dare:['だれが','が','#ffd9d9'],doko:['どこで','で','#d9f0ff'],nani:['なにを','を','#dff5d6'],v:['どうした','','#fff0c2']};
+var KT_ORD=['dare','doko','nani','v'];
+var KT_TYPE={kumi:'だれが・どうした くみたて',dare:'それ だれの こと？',jun:'じゅんばんに ならべよう'};
+var KT={n:0,sess:0,type:null,it:null,miss:0};
+function ktPlain(s){return String(s||'').replace(/\{([^|}]+)\|([^}]+)\}/g,'$2')}
+function ktSay(s){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(ktPlain(s));u.lang='ja-JP';u.rate=0.9;speechSynthesis.speak(u)}catch(e){}}
+function ktProg(){var p=eprog();if(!p.kotoba)p.kotoba={};return p}
+function ktKeys(it){var k=[],i;for(i=0;i<KT_ORD.length;i++)if(it.w[KT_ORD[i]])k.push(KT_ORD[i]);return k}
+function ktTile(k,w){return k==='v'?w:w+' '+KT_SLOT[k][1]}
+function ktTiles(it){var ks=ktKeys(it),a=[],i,seen={},x;
+ for(i=0;i<ks.length;i++)a.push({k:ks[i],s:ktTile(ks[i],it.w[ks[i]])});
+ if(it.lv>=3){x=[it.w.dare+' を'];if(it.w.nani)x.push(it.w.nani+' が');x=x.concat(it.x||[]);for(i=0;i<x.length;i++)a.push({k:'',s:x[i]})}
+ return a.filter(function(t){if(seen[t.s])return false;seen[t.s]=1;return true})}
+function ktSentence(it){var ks=ktKeys(it),out=[],i;for(i=0;i<ks.length;i++)out.push(ktTile(ks[i],it.w[ks[i]]));return out.join(' ')+'。'}
+function ktPick(type,easy){var p=ktProg(),all=KOTOBA[S.g]||[],lvN=curLv('kotoba')||1,pool,r=Math.random(),rev=(dprog().review.kotoba||[]),byId={},i;
+ for(i=0;i<all.length;i++)byId[all[i].id]=all[i];
+ function ok(it){return !type||it.t===type}
+ if(S.forceEasy){S.forceEasy=0;easy=1}
+ if(easy)lvN=1;else if(r<0.1&&rev.length){for(i=rev.length-1;i>=0;i--)if(byId[rev[i]]&&ok(byId[rev[i]]))return byId[rev[i]]}
+ else if(r<0.3&&lvN>1)lvN--;
+ pool=all.filter(function(it){return ok(it)&&it.lv===lvN&&!p.kotoba[it.id]});
+ if(!pool.length)pool=all.filter(function(it){return ok(it)&&it.lv===lvN});
+ if(!pool.length)pool=all.filter(ok);
+ if(KT.it&&pool.length>1)pool=pool.filter(function(it){return it.id!==KT.it.id});
+ return shuf(pool)[0]}
+function ktHome(){osuCancel();var p=ktProg(),all=KOTOBA[S.g]||[],done=0,i;for(i=0;i<all.length;i++)if(p.kotoba[all[i].id])done++;
+ el('<div class="top">'+eggChip()+'<span class="lvchip">'+lvStars(curLv('kotoba'))+'</span></div><h1>'+T('🗣️ ことば')+'</h1><p style="text-align:center">'+T('「だれが・どうした」を はっきり つたえる れんしゅう。')+'<br>'+T('できた '+done+' / '+all.length)+'</p><div id="l"></div>');
+ var l=document.getElementById('l');
+ l.appendChild(btn('🧱 だれが・どこで・なにを・どうした','big',function(){ktStart('kumi')}));
+ l.appendChild(btn('🔍 それ だれの こと？','big',function(){ktStart('dare')}));
+ l.appendChild(btn('🔢 じゅんばんに ならべよう','big',function(){ktStart('jun')}));
+ l.appendChild(btn('🎲 おまかせ','',function(){ktStart(null)}));
+ app.appendChild(btn('← もどる','',home))}
+function ktStart(type){KT.type=type;KT.n=0;KT.sess=5;KT.it=null;S.retried=0;KT.it=ktPick(type);ktPlay()}
+function ktNext(){S.retried=0;if(osuActive()){osuAdvance();return}KT.n++;if(KT.n>=KT.sess){ktEnd();return}KT.it=ktPick(KT.type);ktPlay()}
+function ktEnd(){el('<h1 class="done">'+T('ことばの れんしゅう おわり！ 🎉')+'</h1><p style="text-align:center;font-size:26px">'+T('「だれが・どうした」が はっきり いえたね。')+'</p><div id="n"></div>');
+ var n=document.getElementById('n');n.appendChild(btn('もっと やる','big',function(){ktStart(KT.type)}));n.appendChild(btn('ことばに もどる','',ktHome))}
+function ktPlay(){var it=KT.it;KT.miss=0;if(!it){ktHome();return}if(it.t==='kumi')ktKumi();else if(it.t==='dare')ktDare();else ktJun()}
+function ktSec(){return 'kotoba-'+KT.it.t}
+function ktTop(){var tot=osuActive()?'':' '+(KT.n+1)+' / '+KT.sess;return '<div class="top">'+eggChip()+'<span>'+T(KT_TYPE[KT.it.t])+tot+'</span></div>'}
+function ktWin(say){var it=KT.it,p=ktProg(),first=!p.kotoba[it.id],ro=retryOpts();
+ logDone(ktSec(),it.id,KT.miss,'done',ro);if(first){p.kotoba[it.id]=1;save(D)}
+ var ev=giveEgg(first),n=document.getElementById('n');if(say)ktSay(say);
+ function fill(){n.innerHTML='';afterWin(n,function(nn){nn.appendChild(btn(KT.n+1<KT.sess?'つぎへ':'おわり','big',ktNext));nn.appendChild(btn('ことばに もどる','',ktHome))})}
+ S.retried=0;
+ if(ev.evolved){showEvolve(ev,function(){ktPlay2Done(say)});return}
+ if(ev.got)eggPop(ev);fill()}
+function ktPlay2Done(say){el(ktTop()+'<div class="worked"><p>'+T('できたね！')+'</p><p class="wa">'+T(say||'')+'</p></div><div id="eggbox"></div><div id="n"></div>');eggPop({eggs:eprog().eggs});var n=document.getElementById('n');afterWin(n,function(nn){nn.appendChild(btn(KT.n+1<KT.sess?'つぎへ':'おわり','big',ktNext))})}
+function ktReveal(html){var it=KT.it,n=document.getElementById('n'),m=document.getElementById('m');
+ try{noteLv('kotoba',false,it.id)}catch(e){}
+ m.innerHTML='<div class="worked"><p>'+T('いっしょに たしかめよう。')+'</p>'+html+'</div>';n.innerHTML='';
+ n.appendChild(btn('もういっかい','big',function(){logAns(ktSec(),it.id,0,'retry');S.retried=1;ktPlay()}));
+ n.appendChild(btn('つぎの やさしい もんだい','',function(){S.retried=0;if(osuActive()){osuAdvance();return}S.forceEasy=1;KT.n++;if(KT.n>=KT.sess){ktEnd();return}KT.it=ktPick(KT.type);ktPlay()}))}
+// 1) くみたて
+function ktKumi(){var it=KT.it,ks=ktKeys(it),tiles=shuf(ktTiles(it)),cur=0,h='',i;
+ h+=ktTop()+'<div class="ktsit"><p>'+T(it.sit)+'</p></div><p style="text-align:center" id="pr"></p><div class="ktslots" id="sl">';
+ for(i=0;i<ks.length;i++)h+='<div class="ktslot" id="s'+i+'" style="background:'+KT_SLOT[ks[i]][2]+'"><span class="ktlab">'+KT_SLOT[ks[i]][0]+'</span><span class="ktw" id="w'+i+'"></span></div>';
+ h+='</div><div class="kttiles" id="tl"></div><div class="msg" id="m"></div><div id="eggbox"></div><div id="n"></div>';
+ el(h,1);
+ var tl=document.getElementById('tl'),n=document.getElementById('n');
+ n.appendChild(btn('🔊 よむ','',function(){ktSay(it.sit)}));
+ function mark(){for(var j=0;j<ks.length;j++){var e=document.getElementById('s'+j);e.className='ktslot'+(j===cur?' cur':'')}
+  if(cur<ks.length)document.getElementById('pr').innerHTML=T('「'+KT_SLOT[ks[cur]][0]+'」に はいる ことばは？')}
+ mark();
+ tiles.forEach(function(t){var b=btn(t.s,'kttile',function(){var m=document.getElementById('m');if(cur>=ks.length||b.disabled)return;
+  if(t.k===ks[cur]){document.getElementById('w'+cur).innerHTML=T(t.s);b.disabled=true;b.className='btn kttile used';logAns('kotoba-kumi',it.id,1,ks[cur]);cur++;m.innerHTML='';mark();
+   if(cur>=ks.length){var s=ktSentence(it);document.getElementById('pr').innerHTML='<span class="qem">'+T(s)+'</span>';m.innerHTML=T('「だれが」から じゅんばんに いえたね！');ktWin(s)}}
+  else{KT.miss++;b.className='btn kttile ng';logAns('kotoba-kumi',it.id,0,ks[cur]);
+   var k=ks[cur],hint={dare:'「〜が」が ついた、する {人|ひと}や どうぶつだよ',doko:'「〜で」が ついた、ばしょの ことばだよ',nani:'「〜を」が ついた ことばだよ',v:'さいごは「どうした」、うごきの ことばだよ'}[k];
+   if(KT.miss>=3){var s2=ktSentence(it);ktReveal('<p class="wa">'+T(s2)+'</p>');ktSay(s2);return}
+   m.innerHTML=T('おしい！ '+hint);setTimeout(function(){if(b.className.indexOf('ng')>=0)b.className='btn kttile'},700)}});
+  tl.appendChild(b)})}
+// 2) それ だれの こと？
+function ktDare(){var it=KT.it,h=ktTop()+'<div class="ktsit">',i;
+ for(i=0;i<it.s.length;i++)h+='<p id="ss'+i+'">'+T(it.s[i])+'</p>';
+ h+='</div><div class="q">'+T(it.q)+'</div><div id="c"></div><div class="msg" id="m"></div><div id="eggbox"></div><div id="n"></div>';el(h,1);
+ var c=document.getElementById('c'),n=document.getElementById('n');n.appendChild(btn('🔊 よむ','',function(){ktSay(it.s.join(''))}));
+ shuf(it.ch.map(function(x,j){return {s:x,ok:j===0}})).forEach(function(o){var b=btn(o.s,'',function(){var m=document.getElementById('m');if(KT.lock)return;
+  if(o.ok){KT.lock=1;b.className='btn ok';logAns('kotoba-dare',it.id,1,'ask');var s=ktPlain(o.s).replace(/\s/g,'')+'だね。';m.innerHTML=T('そう！ '+o.s+' だね。');KT.lock=0;c.innerHTML='';ktWin(it.q.replace(/のは だれ？$/,'のは ')+o.s+'。')}
+  else{KT.miss++;b.className='btn ng';b.disabled=true;logAns('kotoba-dare',it.id,0,'ask');
+   if(KT.miss===1){var e=document.getElementById('ss'+it.h);if(e)e.innerHTML='<span class="qem">'+T(it.s[it.h])+'</span>';m.innerHTML=T('ひかった {文|ぶん}を よく {読|よ}んでみよう。「だれが」は どこかな？')}
+   else{c.innerHTML='';ktReveal('<p class="wa">'+T(it.ch[0])+'</p><p>'+T(it.s[it.h])+'</p>')}}});c.appendChild(b)})}
+// 3) じゅんばん → ひとことで
+var KT_JLAB=['はじめに','つぎに','そのつぎに','さいごに'];
+function ktJunLab(i,n){if(i===0)return KT_JLAB[0];if(i===n-1)return KT_JLAB[3];return KT_JLAB[i]}
+function ktJun(){var it=KT.it,nE=it.ev.length,cur=0,h=ktTop()+'<p style="text-align:center" id="pr"></p><div class="ktorder" id="od"></div><div id="c"></div><div class="msg" id="m"></div><div id="eggbox"></div><div id="n"></div>';el(h,1);
+ var c=document.getElementById('c'),od=document.getElementById('od'),i;
+ for(i=0;i<nE;i++)od.innerHTML+='<div class="ktord" id="o'+i+'"><span class="ktlab">'+T(ktJunLab(i,nE))+'</span><span class="ktw" id="ow'+i+'"></span></div>';
+ function pr(){document.getElementById('pr').innerHTML=T('「'+ktJunLab(cur,nE)+'」 おきたのは どれ？')}pr();
+ shuf(it.ev.map(function(x,j){return {s:x,j:j}})).forEach(function(o){var b=btn(o.s,'ktcard',function(){var m=document.getElementById('m');if(b.disabled)return;
+  if(o.j===cur){b.disabled=true;b.className='btn ktcard used';document.getElementById('ow'+cur).innerHTML=T(o.s);logAns('kotoba-jun',it.id,1,'order');cur++;m.innerHTML='';
+   if(cur>=nE){c.innerHTML='';ktSum();return}pr()}
+  else{KT.miss++;b.className='btn ktcard ng';logAns('kotoba-jun',it.id,0,'order');
+   if(KT.miss>=3){var hh='';for(var j=0;j<nE;j++)hh+='<p>'+T(ktJunLab(j,nE)+'、'+it.ev[j])+'</p>';c.innerHTML='';ktReveal(hh);return}
+   m.innerHTML=T(o.j>cur?'それは もっと あとに おきたよ。':'それは もう でてきたよ。');setTimeout(function(){if(b.className.indexOf('ng')>=0)b.className='btn ktcard'},700)}});c.appendChild(b)})}
+function ktSum(){var it=KT.it,c=document.getElementById('c');document.getElementById('pr').innerHTML=T('ひとことで いうと？（「だれが」が はいって いるのを えらぼう）');
+ shuf(it.sum.map(function(x,j){return {s:x,j:j}})).forEach(function(o){var b=btn(o.s,'',function(){var m=document.getElementById('m');
+  if(o.j===0){b.className='btn ok';logAns('kotoba-jun',it.id,1,'sum');c.innerHTML='';m.innerHTML=T('そう！ ひとことで いえたね。');ktWin(o.s)}
+  else{KT.miss++;b.className='btn ng';b.disabled=true;logAns('kotoba-jun',it.id,0,'sum');
+   if(KT.miss>=3){c.innerHTML='';ktReveal('<p class="wa">'+T(it.sum[0])+'</p>');return}
+   m.innerHTML=T(o.j===1?'「だれが」が ないね。だれの おはなしかな？':'おはなしの ことと ちがうね。')}});c.appendChild(b)})}
+function ktTipsHtml(){return '<div class="tips"><h3>ことばの コツ（おうちで）</h3>'+
+ '<p><b>1. 型を きめる</b>：「だれが・どこで・なにを・どうした」の順で話す。カードを指さしながら話すと続けやすい。</p>'+
+ '<p><b>2. 言い直して見せる</b>：話がつながらない時は注意せず、「○○くんが、△△したってこと？」と大人が正しい形で言い直す（リキャスト）。</p>'+
+ '<p><b>3. 主語を聞く</b>：「それ、だれのこと？」と短く、おだやかに。</p>'+
+ '<p><b>4. 一言でいうと？</b>：先に一言でまとめてから、くわしく話してもらう。</p>'+
+ '<p><b>5. 順番に話す</b>：「はじめに・つぎに・さいごに」で出来事を並べる。アプリの「じゅんばん」と同じ形です。</p>'+
+ '<p class="holdhint">伸び悩むときは、学校の通級や言語聴覚士（ST）への相談も検討してください。</p></div>'}
+
+function ktOsuDay(){if(window.KT_OSU!=null)return !!window.KT_OSU;return Math.floor((Date.now()+9*3600000)/86400000)%2===0}
 function osuStart(){S.osu={on:1,list:buildOsu(S.g),idx:0,day:ymd()};logAns('osusume',ymd(),1,'start');osuPlay()}
 function osuPlay(){var it,dan,n;if(!osuActive())return;if(S.osu.idx>=S.osu.list.length){osuEnd();return}
  it=S.osu.list[S.osu.idx];
@@ -706,6 +821,7 @@ function osuPlay(){var it,dan,n;if(!osuActive())return;if(S.osu.idx>=S.osu.list.
  else if(it.kind==='geo')gstart(it.i);
  else if(it.kind==='calc'){S.ck=it.ck||'add';S.cq=calcNew(S.ck);calcPlay()}
  else if(it.kind==='eigo'){EG.sess=eigoPickWords(1);EG.si=0;eigoSpPlay()}
+ else if(it.kind==='kotoba'){KT.type=null;KT.n=0;KT.sess=1;S.retried=0;KT.it=ktPick(null,1);ktPlay()}
  else{dan=S.g==='g2'?2+Math.floor(Math.random()*4):2+Math.floor(Math.random()*8);if(dan<2)dan=2;if(dan>9)dan=9;KU.dan=dan;n=1+Math.floor(Math.random()*9);KU.qis=[n];KU.qi=0;kukuQ()}}
 function osuAdvance(){if(!S.osu)return;S.osu.idx++;if(S.osu.idx>=S.osu.list.length){osuEnd();return}osuPlay()}
 function osuEnd(){var p=eprog();if(S.osu)S.osu.on=0;p.osuday=ymd();p.osudone=1;save(D);logAns('osusume',ymd(),1,'done',{done:1,first:1,miss:0});
@@ -755,6 +871,8 @@ function home(){osuCancel();
  m.appendChild(btn('📐 {図形|ずけい}  ⭐'+gprog().gstars,'big',glist));
  var h=document.createElement('h2');h.innerHTML=T('📚 まんがで まなぶ')+'  ⭐'+mstars(p);m.appendChild(h);
  MANGA.forEach(function(tp){m.appendChild(btn(tp.icon+' '+tp.title,'big',function(){S.tp=tp;eps()}))});
+ var hk=document.createElement('h2');hk.innerHTML=T('🗣️ ことば');m.appendChild(hk);
+ m.appendChild(btn('🗣️ だれが・どうした','big',ktHome));
  m.appendChild(btn('🎵 {九九|くく}の {歌|うた}','big',kukuHome));
  m.appendChild(btn('🔤 {英語|えいご}','big',eigoHome));
  m.appendChild(btn('🦖 {恐竜|きょうりゅう}ずかん','big',zukan));
@@ -772,19 +890,19 @@ function list(){osuCancel();
 
 // ---- 難易度（1〜3）。たくさん 成功してから 少しずつ 上げる。2回 続くと 下げる ----
 var LV_MAX=3,LV_UP_STREAK=3,LV_UP_N=5,LV_UP_RATE=0.8,LV_DOWN_STREAK=2;
-function dsec(sec){if(!sec)return '';if(String(sec).indexOf('eigo')===0)return 'eigo';return sec}
+function dsec(sec){if(!sec)return '';if(String(sec).indexOf('eigo')===0)return 'eigo';if(String(sec).indexOf('kotoba')===0)return 'kotoba';return sec}
 function dprogOf(g){var p=prog(g||S.g);if(!p.diff)p.diff={bunsho:1,geo:1,calc:1,eigo:1};if(!p.dhist)p.dhist={bunsho:[],geo:[],calc:[],eigo:[]};if(!p.review)p.review={bunsho:[],geo:[],calc:[],eigo:[]};
- ['bunsho','geo','calc','eigo'].forEach(function(s){if(p.diff[s]==null)p.diff[s]=1;if(!p.dhist[s])p.dhist[s]=[];if(!p.review[s])p.review[s]=[]});return p}
+ ['bunsho','geo','calc','eigo','kotoba'].forEach(function(s){if(p.diff[s]==null)p.diff[s]=1;if(!p.dhist[s])p.dhist[s]=[];if(!p.review[s])p.review[s]=[]});return p}
 function dprog(){return dprogOf(S.g)}
-function curLvFor(g,sec){var s=dsec(sec);if(s!=='bunsho'&&s!=='geo'&&s!=='calc'&&s!=='eigo')return 0;return Math.max(1,Math.min(LV_MAX,dprogOf(g).diff[s]||1))}
+function curLvFor(g,sec){var s=dsec(sec);if(s!=='bunsho'&&s!=='geo'&&s!=='calc'&&s!=='eigo'&&s!=='kotoba')return 0;return Math.max(1,Math.min(LV_MAX,dprogOf(g).diff[s]||1))}
 function curLv(sec){return curLvFor(S.g,sec)}
 function lvStars(n){var s='',i;for(i=1;i<=LV_MAX;i++)s+=(i<=n?'★':'☆');return s}
-function levelBlockHtml(g){var h='<div class="logsec"><p><b>'+T('いまの レベル')+'</b></p>',rows=[['bunsho','{文章|ぶんしょう}{題|だい}'],['geo','{図形|ずけい}'],['calc','{計算|けいさん}'],['eigo','{英語|えいご}']],i,lv;
+function levelBlockHtml(g){var h='<div class="logsec"><p><b>'+T('いまの レベル')+'</b></p>',rows=[['bunsho','{文章|ぶんしょう}{題|だい}'],['geo','{図形|ずけい}'],['calc','{計算|けいさん}'],['eigo','{英語|えいご}'],['kotoba','ことば']],i,lv;
  for(i=0;i<rows.length;i++){lv=curLvFor(g,rows[i][0]);h+='<div class="logrow"><span class="loglab">'+T(rows[i][1])+'</span><span class="lvchip">'+lvStars(lv)+'（'+lv+'）</span></div>'}
  return h+'<p class="holdhint">'+T('3かい 連続で はじめに できると 上がるよ。2かい 続くと やさしくするよ')+'</p></div>'}
 function addReview(sec,id){var p=dprog(),s=dsec(sec),arr,k=String(id);if(!p.review[s])return;arr=p.review[s];if(arr.indexOf(k)<0)arr.push(k);while(arr.length>30)arr.shift()}
 function dropReview(sec,id){var p=dprog(),s=dsec(sec),arr,k=String(id),i;if(!p.review[s])return;arr=p.review[s];i=arr.indexOf(k);if(i>=0)arr.splice(i,1)}
-function noteLv(sec,firstOk,id){var p=dprog(),s=dsec(sec),lv;if(s!=='bunsho'&&s!=='geo'&&s!=='calc'&&s!=='eigo')return;
+function noteLv(sec,firstOk,id){var p=dprog(),s=dsec(sec),lv;if(s!=='bunsho'&&s!=='geo'&&s!=='calc'&&s!=='eigo'&&s!=='kotoba')return;
  lv=p.diff[s]||1;p.dhist[s].push({ok:firstOk?1:0,id:String(id),lv:lv,t:Date.now()});while(p.dhist[s].length>20)p.dhist[s].shift();
  if(firstOk)dropReview(s,id);else addReview(s,id);adjustLv(s);save(D)}
 function adjustLv(sec){var p=dprog(),s=dsec(sec),h=p.dhist[s]||[],lv=p.diff[s]||1,i,okrow=0,missrow=0,last,n=0,ok=0;
@@ -1104,7 +1222,7 @@ function pad(c){
  var gb=btn('▦ マス{目|め}','sel',function(){grid=!grid;gb.className='btn '+(grid?'sel':'');bg()});cc.appendChild(gb);
 size();bg();window.addEventListener('resize',size,false);
 }
-window.S=S;window.pick=pick;window.play=play;window.prog=prog;window.gpick=gpick;window.gstart=gstart;window.gprog=gprog;window.calcPlay=calcPlay;window.calcMake=calcMake;window.calcNew=calcNew;window.home=home;window.yenOf=yenOf;window.yenGain=yenGain;window.YEN_A=YEN_A;window.YEN_K=YEN_K;window.EG=EG;window.eigoHome=eigoHome;window.eigoStop=eigoStop;window.eigoQuizStart=eigoQuizStart;window.eigoQuiz=eigoQuiz;window.eigoVowStart=eigoVowStart;window.eigoPickWords=eigoPickWords;window.logText=logText;window.makeLogFile=makeLogFile;window.logAns=logAns;window.logDone=logDone;window.parentHome=parentHome;window.shareLog=shareLog;window.copyLog=copyLog;window.tprog=tprog;window.tMin=tMin;window.setTlim=setTlim;window.setStudy=setStudy;window.studyFlush=studyFlush;window.maybeNag=maybeNag;window.showBreak=showBreak;window.hideBreak=hideBreak;window.TX=TX;window.IDLE_MS=IDLE_MS;window.NAG2_MS=NAG2_MS;window.curLv=curLv;window.curLvFor=curLvFor;window.dprog=dprog;window.noteLv=noteLv;window.adjustLv=adjustLv;window.pickTarget=pickTarget;window.showWorkedBunsho=showWorkedBunsho;window.showWorkedGeo=showWorkedGeo;window.qHtml=qHtml;window.startBunsho=startBunsho;window.retryBunsho=retryBunsho;window.retryGeo=retryGeo;window.spStage=spStage;window.spStageOf=spStageOf;window.spStageLab=spStageLab;window.noteSp=noteSp;window.eigoToday=eigoToday;window.eigoTodayOf=eigoTodayOf;window.eigoMarkDone=eigoMarkDone;window.EIGO_DAY_MAX=EIGO_DAY_MAX;window.buildOsu=buildOsu;window.osuStart=osuStart;window.osuPlay=osuPlay;window.osuAdvance=osuAdvance;window.osuActive=osuActive;window.osuCancel=osuCancel;window.afterWin=afterWin;window.mangaFindHint=mangaFindHint;window.mangaHintHtml=mangaHintHtml;window.quiz=quiz;window.showMangaAnswer=showMangaAnswer;window.eigoSpStagePlay=eigoSpStagePlay;window.eigoSpStart=eigoSpStart;window.eigoSpPlay=eigoSpPlay;window.kukuQ=kukuQ;window.LV_UP_STREAK=LV_UP_STREAK;window.LV_DOWN_STREAK=LV_DOWN_STREAK;window.LV_MAX=LV_MAX;
+window.S=S;window.pick=pick;window.play=play;window.prog=prog;window.gpick=gpick;window.gstart=gstart;window.gprog=gprog;window.calcPlay=calcPlay;window.calcMake=calcMake;window.calcNew=calcNew;window.home=home;window.yenOf=yenOf;window.yenGain=yenGain;window.YEN_A=YEN_A;window.YEN_K=YEN_K;window.EG=EG;window.eigoHome=eigoHome;window.eigoStop=eigoStop;window.eigoQuizStart=eigoQuizStart;window.eigoQuiz=eigoQuiz;window.eigoVowStart=eigoVowStart;window.eigoPickWords=eigoPickWords;window.logText=logText;window.makeLogFile=makeLogFile;window.logAns=logAns;window.logDone=logDone;window.parentHome=parentHome;window.shareLog=shareLog;window.copyLog=copyLog;window.tprog=tprog;window.tMin=tMin;window.setTlim=setTlim;window.setStudy=setStudy;window.studyFlush=studyFlush;window.maybeNag=maybeNag;window.showBreak=showBreak;window.hideBreak=hideBreak;window.TX=TX;window.IDLE_MS=IDLE_MS;window.NAG2_MS=NAG2_MS;window.curLv=curLv;window.curLvFor=curLvFor;window.dprog=dprog;window.noteLv=noteLv;window.adjustLv=adjustLv;window.pickTarget=pickTarget;window.showWorkedBunsho=showWorkedBunsho;window.showWorkedGeo=showWorkedGeo;window.qHtml=qHtml;window.startBunsho=startBunsho;window.retryBunsho=retryBunsho;window.retryGeo=retryGeo;window.spStage=spStage;window.spStageOf=spStageOf;window.spStageLab=spStageLab;window.noteSp=noteSp;window.eigoToday=eigoToday;window.eigoTodayOf=eigoTodayOf;window.eigoMarkDone=eigoMarkDone;window.EIGO_DAY_MAX=EIGO_DAY_MAX;window.buildOsu=buildOsu;window.osuStart=osuStart;window.osuPlay=osuPlay;window.osuAdvance=osuAdvance;window.osuActive=osuActive;window.osuCancel=osuCancel;window.afterWin=afterWin;window.mangaFindHint=mangaFindHint;window.mangaHintHtml=mangaHintHtml;window.quiz=quiz;window.showMangaAnswer=showMangaAnswer;window.eigoSpStagePlay=eigoSpStagePlay;window.eigoSpStart=eigoSpStart;window.eigoSpPlay=eigoSpPlay;window.kukuQ=kukuQ;window.KT=KT;window.ktHome=ktHome;window.ktStart=ktStart;window.ktPlay=ktPlay;window.ktPick=ktPick;window.ktTiles=ktTiles;window.ktSentence=ktSentence;window.ktTipsHtml=ktTipsHtml;window.LV_UP_STREAK=LV_UP_STREAK;window.LV_DOWN_STREAK=LV_DOWN_STREAK;window.LV_MAX=LV_MAX;
 home();
 studyInit();
 if('serviceWorker' in navigator){
