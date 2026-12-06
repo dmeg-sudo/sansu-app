@@ -1,10 +1,10 @@
-var V='v22',C='math-'+V,IMG=[];for(var p=1;p<=4;p++)for(var n=1;n<=3;n++)['r1','r2','r3','t1','t2','t3'].forEach(function(e){IMG.push('img/'+e+'/p'+p+'-'+n+'.webp')});
-var DINOIMG=['img/dino/egg.webp','img/dino/s1.webp','img/dino/s2.webp','img/dino/s3.webp','img/dino/s4.webp','img/dino/s5.webp'];
+var V='v23',C='math-'+V,IMG=[];for(var p=1;p<=4;p++)for(var n=1;n<=3;n++)['r1','r2','r3','t1','t2','t3'].forEach(function(e){IMG.push('img/'+e+'/p'+p+'-'+n+'.webp')});
+var DINOIMG=['img/dino/egg.webp','img/dino/s1.webp','img/dino/s2.webp','img/dino/s3.webp','img/dino/s4.webp','img/dino/s5.webp','img/dino/s6.webp','img/dino/s7.webp','img/dino/s8.webp','img/dino/s9.webp','img/dino/s10.webp'];
 var KUKUFILES=[];for(var d=1;d<=9;d++){KUKUFILES.push('audio/kuku/d'+d+'-intro.mp3');for(var i=1;i<=9;i++)KUKUFILES.push('audio/kuku/d'+d+'-i'+i+'.mp3')}
 var EIGOFILES=[];
 'abcdefghijklmnopqrstuvwxyz'.split('').forEach(function(L){EIGOFILES.push('audio/eigo/name-'+L+'.mp3','audio/eigo/snd-'+L+'.mp3','audio/eigo/ph-'+L+'.mp3')});
 ['apple','bear','cat','dog','egg','fish','goat','hat','insect','jam','kite','lion','moon','nut','orange','pig','queen','rabbit','sun','tiger','umbrella','van','watermelon','box','yoyo','zebra','bat','mat','rat','can','man','pan','fan','dig','wig','big','hop','top','mop','pop','bug','hug','mug','rug','jug'].forEach(function(w){EIGOFILES.push('audio/eigo/w-'+w+'.mp3')});
-var CORE=['./','index.html','style.css?v=22','kanji.js?v=22','problems.js?v=22','problems_extra.js?v=22','problems_v18.js?v=22','geometry.js?v=22','manga.js?v=22','kuku.js?v=22','eigo.js?v=22','problems_v19.js?v=22','kotoba.js?v=22','app.js?v=22','manifest.json','icon-192.png','icon-512.png'];
+var CORE=['./','index.html','style.css?v=23','kanji.js?v=23','problems.js?v=23','problems_extra.js?v=23','problems_v18.js?v=23','geometry.js?v=23','manga.js?v=23','kuku.js?v=23','eigo.js?v=23','problems_v19.js?v=23','kotoba.js?v=23','chiri.js?v=23','app.js?v=23','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(caches.open(C).then(function(c){return c.addAll(CORE.concat(IMG).concat(DINOIMG).concat(KUKUFILES).concat(EIGOFILES).map(function(u){return new Request(u,{cache:'reload'})}))}))});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x!==C}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
 self.addEventListener('fetch',function(e){var r=e.request;if(r.method!=='GET')return;
